@@ -1,5 +1,5 @@
 {
   "source_commit": "b60eaf881464374873a6e16203f451a30e39e49b",
-  "source_ref": "main",
-  "release_tag": null
+  "source_ref": "refs/tags/0.73",
+  "release_tag": "0.73"
 }
