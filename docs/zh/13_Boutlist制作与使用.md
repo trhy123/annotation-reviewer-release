@@ -20,7 +20,7 @@ Boutlist 是普通 CSV 表，每行组织一个需要审阅的 bout：视频、�
 **示例：**
 
 ```csv
-bout_id,origin_video_file,detection_file,analysis_start_frame,analysis_end_frame,capture_frame
+bout_id,origin_video_file,annotation_file,analysis_start_frame,analysis_end_frame,capture_frame
 trial01,E:/videos/clip01.MTS,E:/results/clip01_review.csv,100,1200,1185
 trial02,E:/videos/clip02.MP4,,1,950,930
 ```
@@ -55,7 +55,7 @@ Display → Boutlist fields 仅保留两个编辑入口、启用数量摘要及�
 | trial_id | 实验/试次标识 |
 | phase | 阶段信息 |
 | origin_video_file | 视频文件 |
-| detection_file | 自动或审阅标注 SQLite |
+| annotation_file | 自动或审阅标注 SQLite。已有 Boutlist 可继续使用旧列名 `detection_file` 或 `detection_csv`。 |
 | manual_track_file | 手工轨迹文件 |
 | trk_file | Tracker 工程来源 |
 
@@ -108,6 +108,8 @@ Open Boutlist → 选择记录 → 核对 File 中实际路径 → 检查 Marker
 Sync from 会把表中内容重新带入对应元数据。若当前会话有更准确的新值，应先判断是否需要覆盖。取消回写不意味着撤销已经保存到标注 SQLite 的结果。
 
 未启用的审阅检查项、未填写 Boutlist 列映射的检查项以及实际 Boutlist 中没有对应列的检查项，不参与回写差异检查，也不自动为其增加列。结果文件中已有审阅状态仍保留。
+
+打开标注时，缺失的项目元数据可从 Boutlist 读作初始值，包括标记、标尺、事件、锚点和 Match 对齐。初始值不会产生未保存项。两边均有值且不一致时，可在 Metadata conflict 中选择来源。手动执行 Sync from 或在冲突窗口采用不同值属于编辑，会写入 History。
 
 读取冲突、Sync from 和 Sync to 共用数值比较：普通浮点数允许保存舍入误差（相对容差 `1e-7`、绝对容差 `5e-7`）；JSON 内浮点使用相对 `1e-7`、绝对 `1e-12`，JSON 键顺序不影响一致性。帧号、身份等整数仍精确比较；缺失或停用的映射不会在同步时清除现有值。精度差异一致时保留标注文件原有精度，不提示覆盖，也不为此重写 Boutlist。
 

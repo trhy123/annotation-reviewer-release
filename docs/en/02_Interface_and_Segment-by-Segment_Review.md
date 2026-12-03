@@ -22,6 +22,8 @@ This table lists annotations for the current frame. Row selection is linked to b
 
 ## 2.3 IDs and Selected ID
 
+Double-click the last column in any IDs group to edit the Label. Clear the field to remove it. Labels may repeat across numeric IDs and can contain up to 64 characters. Enter `\n` to start a new line. Use `**bold**` and `*italic*` for emphasis. Label edits can be undone. SQLite stores them by ID and CSV exports use the `track_label` column. The label follows a whole-track rename to an unused ID. A merge uses the target label. A split can be labeled separately.
+
 Tables support Shift for continuous range selection, Ctrl for adding/removing individual items, and Ctrl + A for selecting all. On the IDs page, Ctrl + A selects only the class table that currently has focus, excluding other class tables; when filtering is enabled, hidden identities are not automatically included. All IDs in the shared Edit area explicitly selects all identities; input-field display width or text truncation must not limit the actual edit targets. Selecting multiple items retains the current scroll position; single-item navigation centers the row according to the current sort order. The actual data row highlighted for the current frame also serves as the table selection and starting point for Shift selection.
 
 When adding to a selection with Ctrl or Shift click, navigation follows the identity clicked this time: if its range already includes the current frame, the frame remains unchanged; otherwise, the nearest frame where it appears is shown, retaining other selected items. Ctrl-clicking to deselect a row does not navigate to that row again. Large selections are collected in batches, with progress shown in the status bar; press Esc before completion to cancel, retain the last effective selection, and leave annotations and Tracking unchanged. If data, filtering, or sorting changes during collection, obsolete tasks are canceled to avoid selecting incorrect identities using old displayed row numbers.
@@ -108,6 +110,8 @@ Pick progress bar marks the selected trajectory point under the cursor on the pr
 
 ## 2.6 Box and Text Display
 
+Set separate positions for ID, Label and Confidence in Box. Place the text just inside or outside the top or bottom edge, or at the vertical midpoint. Each position supports left, center and right alignment. Offset px takes whole numbers. Positive x and y move text right and down, respectively. By default ID sits below the box at the left, and Label sits inside the bottom edge at the left. Both use x=5 and y=−3. Labels share their ID's color, font size, weight and outline. Ends controls the cyan first-frame and black last-frame indicators. Video export uses the same settings as preview.
+
 | Setting | Operational Effect |
 | --- | --- |
 | Box / Point | Presents rectangles or center points; does not change stored W/H |
@@ -133,11 +137,13 @@ Axis provides displayed coordinate axes; its origin can reference Hive or specif
 
 Metric grid draws a grid with physical spacing according to Scale calibration. Grid spacing, appearance, and anchors affect presentation; the Scale type determines whether spacing is uniform or convergent in pixel space. Without sufficient two-dimensional constraints, the grid cannot be interpreted as a measured complete planar perspective relationship.
 
+Axis and grid share one background reference. In Fixed video, the video stays in place while the axes and grid follow the background, extending into the visible area outside the picture. In Fixed canvas, the axes and grid stay fixed and the video moves within the expanded canvas. The axes extend to the visible boundary in both modes. Video export follows the selected mode and clips the axes and grid to the exported area.
+
 **Example: an obliquely filmed wall.** Grid intervals representing the same 1 cm may appear narrower in the distance and wider nearby. First check the model and constraints in Scale, then inspect their plausibility using the grid; do not enter unknown real angles merely to make the grid “look square”.
 
 ## 2.9 Trail before and Trail after
 
-With Camera motion compensation enabled, trail points are mapped from their own frames into a common background coordinate space, then projected into the current view. A point fixed to the background leaves no trail from camera motion alone. In Expanded motion canvas, trails stay aligned with the stabilized background.
+With Camera motion compensation enabled, trail points are mapped from their own frames into a common background coordinate space, then projected into the current view. A point fixed to the background leaves no trail from camera motion alone. In Fixed canvas, trails stay aligned with the stabilized background.
 
 ### 2.9.1 Length and Object Scope
 

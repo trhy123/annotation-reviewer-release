@@ -129,7 +129,7 @@ DORMANT_STATIC_SECONDS、HORNET_IDENTITY_MEMORY_SECONDS 控制记忆多久；MAX
 
 这些是可试验的起点，不是所有视频的最优参数保证。
 
-程序从根目录 presets_detection 文件夹读取 JSON 的 preset 字段作为名称，并读取默认标志；不在代码里规定场景名。旧 Default 标识由文件内兼容别名识别。已保存的完整旧参数快照按其记录值恢复，不会因为同名预设文件更新而悄悄改算法。采用文件预设时，在 Preset / Trial 选择来源，再点击 Use reference 和 Apply / Close。
+程序从根目录 presets_inference 文件夹读取 JSON 的 preset 字段作为名称，并读取默认标志；不在代码里规定场景名。旧 Default 标识由文件内兼容别名识别。已保存的完整旧参数快照按其记录值恢复，不会因为同名预设文件更新而悄悄改算法。采用文件预设时，在 Preset / Trial 选择来源，再点击 Use reference 和 Apply / Close。
 
 settings.ini 保存的是参数和选择，不是 Python 算法。预设为数据文件，不执行任意 Python 代码。
 

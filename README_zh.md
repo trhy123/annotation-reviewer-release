@@ -18,7 +18,7 @@
 
 ![Annotation Reviewer interface](packaging/AnnotationReviewerUI_view1.png)
 
-跨平台 Qt 视频标注审核工具，包含独立打包的 YOLO `DetectionWorker`。程序用于视频播放、标注呈现与编辑、手工轨迹对齐匹配、检测结果审核及带标注视频导出。每视频一个 SQLite 标注文件，包含 raw、final、metadata 和历史命令；旧 CSV 可导入。Save 写回当前 SQLite，Save as 默认带日期时间，可另存 SQLite 或兼容导出旧 CSV。
+跨平台 Qt 视频标注审核工具，包含独立打包的 YOLO `InferenceWorker`。程序用于视频播放、标注呈现与编辑、手工轨迹对齐匹配、模型推理与结果审核及带标注视频导出。每视频一个 SQLite 标注文件，包含 raw、final、metadata 和历史命令；旧 CSV 可导入。Save 写回当前 SQLite，Save as 默认带日期时间，可另存 SQLite 或兼容导出旧 CSV。
 
 ## 主要功能
 
@@ -29,7 +29,7 @@
 - 通过启动文件路径正常打开，或从核验列表／目标参数跳到片段并选择 ID；均无需 Boutlist，[调用方法](docs/zh/01_基础操作说明.md#135-核验列表与跳转接口)
 - 手工轨迹与自动轨迹的时空对齐和绑定
 - 历史记录、恢复文件和缓存管理
-- 调用独立 `DetectionWorker` 加载 Ultralytics YOLO `.pt` 模型
+- 调用独立 `InferenceWorker` 加载 Ultralytics YOLO `.pt` 模型
 - CPU、NVIDIA CUDA 和 Apple Silicon MPS 推理
 - FFmpeg 导出带标注视频
 
@@ -41,10 +41,10 @@ Windows/Linux 保持同级绿色版目录：
 AnnotationReviewer-<platform>/
 ├─ AnnotationReviewer.exe / AnnotationReviewer  # 主程序
 ├─ _internal/                                   # 主程序运行库
-├─ DetectionWorker/                             # 推理程序及其运行库
+├─ InferenceWorker/                             # 推理程序及其运行库
 ├─ runtime/{bin,lib,licenses}/                  # FFmpeg、FFprobe、libmpv
 ├─ settings.ini                                 # 配置文件
-├─ presets_detection/                           # 检测后处理预设
+├─ presets_inference/                           # Inference 后处理预设
 ├─ translations/                                # 界面语言文件
 ├─ cache/{overlay_layers,pts,recovery}/         # 缓存与恢复
 └─ models/                                      # 模型权重文件目录
@@ -56,11 +56,11 @@ macOS 绿色版把全部程序依赖封装在 `.app` 内：
 AnnotationReviewer-macos-<arch>/
 ├─ AnnotationReviewer.app/Contents/
 │  ├─ MacOS/AnnotationReviewer
-│  ├─ Helpers/{DetectionWorker.app,media-runtime/bin/}
+│  ├─ Helpers/{InferenceWorker.app,media-runtime/bin/}
 │  ├─ Frameworks/                               # Python、Qt、media-runtime/lib 等
 │  └─ Resources/                                # 默认配置、预设、许可证
 ├─ settings.ini                                 # 配置文件
-├─ presets_detection/                           # 检测后处理预设
+├─ presets_inference/                           # Inference 后处理预设
 ├─ translations/                                # 界面语言文件
 ├─ cache/{overlay_layers,pts,recovery}/         # 缓存与恢复
 ├─ models/                                      # 模型权重文件目录
@@ -70,7 +70,7 @@ AnnotationReviewer-macos-<arch>/
 **移动整个 macOS 绿色版目录**时，优先使用 `.app` 同级 `settings.ini`；模型、可编辑预设、缓存和结果的相对路径以该目录为基准。**只移动 `.app`**、且新位置没有同级配置时，使用 `~/Library/Application Support/AnnotationReviewer/` 保存配置与用户数据，系统默认缓存位于 `~/Library/Caches/AnnotationReviewer/`。已有配置中显式指定的缓存路径优先。程序不向已签名 `.app` 写入用户数据，也不要求外置 runtime 或 Worker。
 
 
-GUI 不包含 PyTorch、Ultralytics 或 scikit-image；模型推理由 `DetectionWorker` 承载。GUI 使用 SciPy 支持轨迹插值、平滑等功能。因此推理进程的启动、退出或显存错误不会直接破坏 GUI 进程。
+GUI 不包含 PyTorch、Ultralytics 或 scikit-image；模型推理由 `InferenceWorker` 承载。GUI 使用 SciPy 支持轨迹插值、平滑等功能。因此推理进程的启动、退出或显存错误不会直接破坏 GUI 进程。
 
 
 ## 视频与标注后端
@@ -88,11 +88,11 @@ GUI 不包含 PyTorch、Ultralytics 或 scikit-image；模型推理由 `Detectio
 - `OpenGL`：高性能预览路径。
 - `Qt/OpenCV CPU`：不依赖 CUDA 的稳定回退路径。
 
-当前发布版 GUI 不打包 PyTorch。Windows CUDA 版本中的“CUDA”指 `DetectionWorker` 使用 CUDA 进行 YOLO 推理。
+当前发布版 GUI 不打包 PyTorch。Windows CUDA 版本中的“CUDA”指 `InferenceWorker` 使用 CUDA 进行 YOLO 推理。
 
 ### OpenCV
 
-Windows、macOS 和 Linux 的 GUI 与 DetectionWorker 均使用 `opencv-python-headless`。它提供视频读取、颜色转换、缩放、几何变换和 CPU 图像处理；程序窗口由 Qt 提供，因此不需要 OpenCV 的独立窗口组件。
+Windows、macOS 和 Linux 的 GUI 与 InferenceWorker 均使用 `opencv-python-headless`。它提供视频读取、颜色转换、缩放、几何变换和 CPU 图像处理；程序窗口由 Qt 提供，因此不需要 OpenCV 的独立窗口组件。
 
 ## 共享媒体 Runtime
 
@@ -164,7 +164,7 @@ settings.linux.ini
 packaging\build_release.cmd
 ```
 
-默认构建 CUDA/CPU 兼容的 DetectionWorker，并自动加入已发布的共享 media runtime。构建 CPU-only worker：
+默认构建 CUDA/CPU 兼容的 InferenceWorker，并自动加入已发布的共享 media runtime。构建 CPU-only worker：
 
 ```powershell
 .\packaging\build_release.ps1 -WorkerFlavor cpu
@@ -224,7 +224,7 @@ Actions 的 `Optional release tag; blank uses build-<run number>` 同时决定 R
 
 ## 语言和说明文档
 
-操作手册参见 [中文版](docs/zh/00_操作手册.md) / [English version](docs/en/00_Annotation_Reviewer_User_Manual.md)，各功能说明独立成文件。
+操作手册参见 [中文版](docs/zh/00_操作手册.md) / [English version](docs/en/00_Annotation_Reviewer_User_Manual.md)，各功能说明独立成文件。 [分析示例](examples/analysis_example/README.md) 提供分析程序、统计汇总和可复用工具。
 
 界面语言默认英文，可在 Display → Others → Language 选择，或按 **Alt+L** 按列表顺序循环切换。切换即时生效。保存设置可保留下次启动使用的语言。
 

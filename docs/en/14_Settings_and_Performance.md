@@ -16,17 +16,17 @@ For Box, Axis, Metric grid, and Trail appearance, see [Interface and segment-by-
 
 ### 14.2.1 Video presentation and decoding backends
 
-Render/Backend selects a video presentation and decoding combination. Qt raster, OpenGL Overlay, and video decoding are separate stages: using OpenGL does not imply GPU model inference, and hardware decoding does not imply that all trajectory calculations run on the GPU.
+Render selects the video presentation mode. Frame backend selects the decoder used when the application reads individual frames. Qt raster, OpenGL Overlay, and video decoding are separate stages: using OpenGL does not imply GPU model inference, and hardware decoding does not imply that all trajectory calculations run on the GPU.
 
 | Setting | Meaning and adjustment criteria |
 | --- | --- |
-| Backend | Select an available decoding implementation; after changing it, check navigation, forward/reverse playback, and the timeline |
+| Frame backend | Selects the decoder for cpu_frames, reverse playback in either presentation mode, and exact frame reads. Native forward playback uses libmpv. |
 | HW accel | Request supported hardware decoding; actual support depends on video encoding and runtime |
 | Codec | Restrict or select the decoder; automatic selection is delegated to the backend |
 | Threads | Number of decoding threads, not template-matching or YOLO Workers |
 | Index workers | Blank / 0 starts one segment, then adjusts up to 4 workers from measured aggregate throughput and current RAM. 1–8 sets a manual upper limit. Keep at least 512 MiB or 10% of total RAM free; a new worker is estimated at `width × height × 48 bytes + 64 MiB`. Auto waits before admitting another segment under pressure. Existing scans finish normally. Short videos use one scan; overlap must match before joining, otherwise use a single scan. Applies on the next index job; this is admission control, not an OS memory limit. |
 | Reverse MiB | Reverse-frame buffer budget, 0–16384 MiB. Blank / 0 uses up to 4 GiB or one eighth of RAM left after the system reserve; manual requests are capped at one quarter. RAM is sampled once per second during playback, shrinking future blocks under pressure. Already decoding / queued pictures drain normally. At least three full-size pictures are needed. The budget is a ceiling, not a fill target; decoder and display allocations are extra. |
-| Seek | Navigation strategy; precise image correspondence takes priority over unverified fast time estimates |
+| Seek | Available with the FFmpeg frame backend. Click **Apply** to switch. Once the index is ready, `fast` seeks near the indexed keyframe and retries from an earlier point if needed. `accurate` starts decoding earlier on the first attempt. Both verify the requested picture for CPU playback, reverse playback, and exact frame reads. |
 | FFmpeg / FFprobe | Paths to decoding and media-information tools |
 | libmpv library | Path to the dynamic library required for mpv_gl playback |
 
@@ -38,7 +38,7 @@ When the actual implementation can be determined, automatic HW accel, Codec, Pre
 
 No drop prioritizes displaying every frame; insufficient processing capacity can reduce actual playback speed. Correct speed prioritizes timing; observe the current implementation and status to determine whether display frames are skipped to maintain speed. Neither deletes annotation records nor changes the consecutive image numbering used for recognition.
 
-Forward playback reuses a continuous decoding pipeline. Both cpu_frames and mpv_gl reverse playback decode forward into image blocks and present them backwards while preparing the preceding block. A block is an application image-cache unit, not a codec GOP; it may cover part of a GOP or several GOPs. The forward queue and pending-display buffer together stay below 256 MiB. Up to three reverse blocks share the Reverse MiB budget. The first block has at most 8 pictures; subsequent blocks have at most 64 for No frame drop and 12 for Correct speed, constrained further by the budget and aligned to keyframes when practical. The cache does not grow with video duration or need to fill its budget before playback.
+Forward playback reuses a continuous decoding pipeline. Both cpu_frames and mpv_gl reverse playback decode forward into image blocks and present them backwards while preparing the preceding block. A block may contain part of a GOP or several GOPs. The forward queue and pending-display buffer together stay below 256 MiB. Up to three reverse blocks share the Reverse MiB budget. Before starting the reverse playback clock, the decoder aims to prepare about 0.75 seconds of playback at the selected speed, within the available budget. Each subsequent block is limited to 256 pictures and to the memory budget. It starts at a keyframe within that range when possible, reducing repeated decoding of long GOPs.
 
 FFmpeg seeks near the preceding keyframe and verifies each output timestamp. A failed hardware path retries precise FFmpeg software decoding before falling back to counting from the beginning. Hardware-frame download accepts both 8-bit and 10-bit formats. Decoder Threads controls input decoding; increasing it can also increase memory and does not guarantee higher throughput.
 
@@ -53,7 +53,11 @@ Ordinary playback and automatic tracking have different performance characterist
 
 Decoder → Render GPU requests an OS rendering preference. On Windows choose Auto, Power saving, or High performance, then save Decoder settings and restart. This preference applies to the executable; source runs therefore share the Python executable's preference. Linux Primary / Secondary GPU is applied through DRI_PRIME before Qt creates its context. macOS retains system GPU selection. Active render reports the actual OpenGL renderer; the OS and remote desktop driver can override a preference.
 
-HW accel controls FFmpeg / reverse playback. Native HW separately controls libmpv forward playback, keeping its safe Auto default. FFmpeg device and Native device independently select their hardware API's adapter or accept an API-specific index / device path. Changing the API resets it to Auto; click Apply to restart preview decoding at the current position. Auto choices show resolved values in parentheses; the Active line reports runtime information. An unreported adapter is shown as such rather than inferred from free memory. Windows indirect/virtual display adapters are excluded from device choices; separate physical GPUs with identical names remain separate.
+**OpenGL** controls the graphics implementation. Auto tries the system renderer, then software OpenGL where available, then the Qt raster canvas. Auto falls back without a dialog. Hardware and Software request a specific implementation. Qt raster draws the video canvas and Overlay on the CPU and uses cpu_frames for video presentation. FFmpeg hardware decoding is a separate setting. Save Decoder settings and restart after changing OpenGL or Render GPU. Qt selects its graphics implementation before creating the first OpenGL context. Auto shows the resolved mode in parentheses. Hardware shows the detected rendering GPU when hardware OpenGL is active.
+
+**mpv (forward)** controls libmpv forward playback. **FFmpeg (CPU / reverse)** controls decoding in cpu_frames and reverse playback. Each row has its own device selector. The status below shows the active decoder and device. Choose `none` for software decoding. Auto reports its selected decoder and falls back to software silently. Manual device selection is available for supported APIs. On Windows, selecting a D3D11VA device in mpv requires the runtime with the D3D11 copy-back device option. Changing the API resets its device to Auto. Apply restarts preview decoding at the current position. **Advanced** contains the backend, seek, threads, codec, runtime paths and version information. The asterisks identify the two graphics settings that require saving and restarting.
+
+**Sound** enables audio in continuous forward or reverse playback with either video backend. Both use the selected libmpv library for audio output. The adjacent field sets volume from 0 to 100 percent. Speed changes preserve pitch. Audio pauses during frame steps, seeking, and pause. Reverse audio depends on the source and runtime's reverse decoding support. Sound is off by default. Save Decoder settings to keep the preference.
 
 ### 14.2.4 Color and HDR preview
 
@@ -203,7 +207,7 @@ Annotation file statistics on the File page describe the currently selected anno
 
 The IDs page builds identity summaries on first viewing. Selection-only changes reuse statistics and cells, updating only highlights. For large multiselections, the upper-right information area summarizes counts without changing actual selections or batch-operation scope. Trail curves are prepared in background batches; time initial preparation separately from subsequent per-frame drawing.
 
-SQLite projects may temporarily use `-wal` and `-shm` auxiliary files during detection or save transactions. SQLite manages them. Connections close after directory matching and metadata reads, allowing auxiliary files with no remaining users to be removed automatically. Active writers or unfinished transactions retain the relevant files; do not delete WAL manually.
+SQLite projects may temporarily use `-wal` and `-shm` auxiliary files during inference or save transactions. SQLite manages them. Connections close after directory matching and metadata reads, allowing auxiliary files with no remaining users to be removed automatically. Active writers or unfinished transactions retain the relevant files; do not delete WAL manually.
 
 The default name when Save first selects a destination has no date/time; Save as includes date/time by default. Save settings saves configuration only and cannot replace annotation Save. See [Basic operations](01_Basic_Operations.md#15-saving-annotations-and-exporting-data-tables) for operations and CSV companion-file requirements, and [Undo and recovery](12_Undo_and_Recovery.md) for recovery and read-only history.
 

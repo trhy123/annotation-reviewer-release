@@ -20,7 +20,7 @@ One video may contain several analysis segments, but distinguish them with expli
 **Example:**
 
 ```csv
-bout_id,origin_video_file,detection_file,analysis_start_frame,analysis_end_frame,capture_frame
+bout_id,origin_video_file,annotation_file,analysis_start_frame,analysis_end_frame,capture_frame
 trial01,E:/videos/clip01.MTS,E:/results/clip01_review.csv,100,1200,1185
 trial02,E:/videos/clip02.MP4,,1,950,930
 ```
@@ -55,7 +55,7 @@ Display → Boutlist fields contains two editing buttons and enabled-item summar
 | trial_id | Experiment/trial identifier |
 | phase | Phase information |
 | origin_video_file | Video file |
-| detection_file | Automatic or reviewed annotation SQLite file |
+| annotation_file | Automatic or reviewed annotation SQLite file. Existing lists can also use the legacy headers `detection_file` and `detection_csv`. |
 | manual_track_file | Manual trajectory file |
 | trk_file | Tracker project source |
 
@@ -108,6 +108,8 @@ Open Boutlist → select a record → verify actual paths in File → check Mark
 Sync from imports table contents into the corresponding metadata again. If the current session contains more accurate new values, decide whether replacement is appropriate first. Canceling write-back does not undo results already saved to annotation SQLite.
 
 Disabled review checks, checks without Boutlist column mappings, and checks whose columns are absent from the actual Boutlist do not participate in write-back difference checks, and no columns are added automatically for them. Existing review states remain in result files.
+
+When an annotation file opens, missing project metadata can take its initial values from the Boutlist. This covers Markers, Scale, Events, Camera anchors, and Match alignment. Initial values do not create unsaved edits. When both sources specify different values, choose a source in Metadata conflict. Using Sync from or choosing a different value in the conflict dialog is an edit and appears in History.
 
 Read conflicts, Sync from, and Sync to share numeric comparison rules: ordinary floating-point values allow storage rounding differences (relative tolerance `1e-7`, absolute tolerance `5e-7`); floating-point values in JSON use relative `1e-7` and absolute `1e-12`, and JSON key order does not affect equality. Frame numbers, identities, and other integers still require exact equality; missing or disabled mappings do not clear existing values during synchronization. When precision differences are equivalent, original annotation precision is retained without an overwrite prompt or a Boutlist rewrite solely for that difference.
 
@@ -178,7 +180,7 @@ Events, frame-by-frame positions, template images, and complete History are not 
 
 ## 13.7 Automatically Opening Corresponding Files
 
-Auto open corresponding file in Boutlist fields controls bidirectional association: opening a video searches for corresponding annotations, and opening annotations searches for the corresponding video. Video lookup uses annotation source fields, source information in info_video, detection sidecars, and saved Boutlist mappings; valid source paths take precedence. Without a valid path, it searches by source filename or a video name matching the annotation filename after removing the detection result suffix.
+Auto open corresponding file in Boutlist fields controls bidirectional association: opening a video searches for corresponding annotations, and opening annotations searches for the corresponding video. Video lookup uses annotation source fields, source information in info_video, inference result sidecars, and saved Boutlist mappings; valid source paths take precedence. Without a valid path, it searches by source filename or a video name matching the annotation filename after removing the annotation result suffix.
 
 Search is limited to the annotation directory, its parent, the project directory, and the last video directory; it does not scan the entire disk recursively. A single candidate opens automatically; multiple candidates prompt for selection, and cancellation does not switch videos. If none is found, the current state is retained with a status bar message. Automatically opening a video does not reopen annotations, preventing loops or replacement of newly loaded annotations.
 

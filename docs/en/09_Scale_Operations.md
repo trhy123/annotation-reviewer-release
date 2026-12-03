@@ -123,11 +123,11 @@ Hive/Axis can be placed at any frame, before or after adding Camera anchors. It 
 
 Compare the grid with real markers not used for fitting. Visual regularity is not evidence of accuracy. If lines are too dense, increase physical spacing or reduce display density rather than changing real-world lengths to reduce the number of grid lines. Screen zoom and pan change the view, not the calibration values.
 
-## 9.10 Camera and Expanded motion canvas
+## 9.10 Camera and Fixed canvas
 
-Camera uses background anchors to map positions between frames. Expanded motion canvas places the transformed images on a common canvas so that the background stays stable. Scale then converts image distances to centimeters. Calibration bars, the coordinate origin, and target annotations therefore need to use the same Camera transformation.
+Camera uses background anchors to map positions between frames. Fixed canvas places the transformed images on a common canvas so that the background stays stable. Scale then converts image distances to centimeters. Calibration bars, the coordinate origin, and target annotations therefore need to use the same Camera transformation.
 
-On the normal image, bars, the origin, and the metric matrix follow the corresponding background. In Expanded motion canvas they remain fixed relative to the stabilized background. Switching views does not require recalibration or rewrite source coordinates and real lengths. Temporarily disabling Camera retains the calibration. If an older canvas-space calibration lacks the required transformation, restore the correct Camera state before editing it.
+On the normal image, bars, the origin, and the metric matrix follow the corresponding background. In Fixed canvas they remain fixed relative to the stabilized background. Switching views does not require recalibration or rewrite source coordinates and real lengths. Temporarily disabling Camera retains the calibration. If an older canvas-space calibration lacks the required transformation, restore the correct Camera state before editing it.
 
 For a practical setup, choose fixed background anchors on the calibration plane, verify compensation, and then place bars and enter known lengths. Anchors can also be added after placing the bars. Check the beginning, middle, and end of the clip: each bar should stay on the same reference object. Verify scale against a known length not used for fitting; a stable background alone does not establish accurate centimeter measurements.
 

@@ -27,7 +27,7 @@ System RAM shows physical memory used/total, and Committed shows Windows committ
 
 CPU and memory update approximately once per second, and GPU approximately every two seconds. System metrics for uniquely identifiable NVIDIA GPUs are read through nvidia-smi; Windows GPU allocation and process metrics are read through WDDM performance counters. This application's GPU utilization aggregates its processes by engine and takes the busiest engine rather than simply adding multiple engines. Device rows use CPU, GPU, VRAM, and runtime device numbers as identifiers; interface separators distinguish metrics. Usage values with valid capacities or percentages use a green-to-yellow-to-red gradient. Because GPU commit has no independent fixed capacity limit, no usage percentage is fabricated from physical video memory capacity. Sampling occurs in the background, with driver-command timeouts. Metrics unsupported by tools, the system, or drivers show unavailable, which must not be interpreted as zero usage.
 
-**Procedure:** Open Monitor before detection and record physical memory, committed memory, and video memory baselines. After starting a single task, observe their growth and GPU utilization before deciding whether to increase batch size or concurrency. Batch is the maximum number of frames per inference call; actual batches are also affected by Batch wait, decoding speed, and remaining frames. track_batch frame collection is also limited by Batch wait: when waiting expires, the collected partial batch is submitted. Thus, setting 4096 does not mean 4096 frames are input at once; the actual submitted count determines tensor and activation memory requirements for that call. Decoding speed, prefetch backlog, and the video tail all affect the actual count. Input dimensions generally undergo aspect-ratio-preserving resizing and stride alignment and are not necessarily an Image size square. Original video compression mainly affects decoding throughput and buffering; color conversion is distinct from model activation memory.
+**Procedure:** Open Monitor before starting inference and record physical memory, committed memory, and video memory baselines. After starting a single task, observe their growth and GPU utilization before deciding whether to increase batch size or concurrency. Batch is the maximum number of frames per inference call; actual batches are also affected by Batch wait, decoding speed, and remaining frames. track_batch frame collection is also limited by Batch wait: when waiting expires, the collected partial batch is submitted. Thus, setting 4096 does not mean 4096 frames are input at once; the actual submitted count determines tensor and activation memory requirements for that call. Decoding speed, prefetch backlog, and the video tail all affect the actual count. Input dimensions generally undergo aspect-ratio-preserving resizing and stride alignment and are not necessarily an Image size square. Original video compression mainly affects decoding throughput and buffering; color conversion is distinct from model activation memory.
 
 A successful first small batch does not guarantee that later batches will be equally small. Video memory exhaustion can occur independently of the system commit limit; available committed memory does not rule out display-driver timeouts or GPU faults.
 
@@ -75,9 +75,9 @@ When a cache is mounted, clicking **Choose raw** again exits Raw / postprocessin
 
 Parameter configuration and testing are in the separate **Postprocess settings** window. Before / After only prepares the range; Center here applies it and computes. Opening the window itself does not recompute. Completed intervals coexist with remaining Raw, and closing the window does not unload green range bands. Raw and results can both be explicitly edited; result changes are not written back to Raw by default. See [Postprocessing Tests](04_Inference_Postprocessing_Tests.md) for detailed Apply to Raw, Reprocess range, and Save preview workflows.
 
-Follow progress follows detected frames. Boxes shown during detection are temporary results. During a run, the result database saves temporary postprocessed rows in batches; at completion, a transaction writes back data cleaned across the entire video. Use state in metadata to determine completeness. A rate of `0.45x` means approximately 0.45 seconds of video processed per second; paused time is excluded from active processing duration.
+Follow progress follows detected frames. Boxes shown during inference are temporary results. During a run, the result database saves temporary postprocessed rows in batches; at completion, a transaction writes back data cleaned across the entire video. Use state in metadata to determine completeness. A rate of `0.45x` means approximately 0.45 seconds of video processed per second; paused time is excluded from active processing duration.
 
-After normal detection completion, an empty review session may load results automatically; existing annotations still require confirmation. Load remains available for formal loading; previewing and preview edits do not mean current review data has been replaced.
+After inference completes, an empty review session may load results automatically; existing annotations still require confirmation. Load remains available for formal loading; previewing and preview edits do not mean current review data has been replaced.
 
 ## 3.5 Dual-Confidence Procedure
 
@@ -106,7 +106,7 @@ Class configuration is read at application startup. It can also be changed throu
 3=class4
 ```
 
-Each classes entry uses a nonnegative integer YOLO output class number as its key and an annotation class name as its value. Class names must be nonempty and unique; multiple is reserved for mixed interface states, and names must not contain commas, semicolons, or vertical bars. Manual Change class, Box additions, and Tracking initial-class lists use this configuration; new detection results and YOLO ROI Assist use the same numerical mapping rather than inferring classes from devices or filenames.
+Each classes entry uses a nonnegative integer YOLO output class number as its key and an annotation class name as its value. Class names must be nonempty and unique; multiple is reserved for mixed interface states, and names must not contain commas, semicolons, or vertical bars. Manual Change class, Box additions, and Tracking initial-class lists use this configuration; new inference results and YOLO ROI Assist use the same numerical mapping rather than inferring classes from devices or filenames.
 
 Numerical id_groups keys determine top-to-bottom group order. Each entry can list multiple configured classes separated by commas, without assigning a class repeatedly. In the example above, class2 and class3 share the second table. Ungrouped classes, other classes in external files, and mixed identities spanning multiple groups appear in the automatically generated Other section; original classes are not deleted.
 
@@ -129,7 +129,7 @@ Open Batch and use Add videos to add inputs; for Replay, select the correspondin
 
 Auto treats Jobs as an upper limit. It starts one unmeasured job and waits for two batches and at least two seconds of progress before admitting another. Measured peak RAM and selected-device GPU memory receive a 25% allowance plus a system reserve; each subsequent model is warmed up separately. Resource probes run in the background. Missing GPU measurements keep jobs serial rather than using another GPU's free memory. GPU OOM halves inference Batch and retries the same frames in order; later batches and new Auto jobs use the reduced limit. Batch=1 or model-loading OOM is reported as a failure; admission control cannot recover a driver reset or guarantee memory against unrelated applications.
 
-Concurrency adds video memory, memory, and disk requirements; validate with a few videos first. A failed task must not be treated as a complete detection result; check every task's status and output directory. Removal removes an item from the list and does not delete the original video.
+Concurrency adds video memory, memory, and disk requirements; validate with a few videos first. A failed task must not be treated as a complete inference result; check every task's status and output directory. Removal removes an item from the list and does not delete the original video.
 
 ## 3.9 Interpreting Results
 
@@ -145,8 +145,8 @@ Stable IDs are postprocessing association results; raw IDs are upstream tracking
 | Pipeline | Selects the inference/integration pipeline | Whether the current mode supports the selected parallel parameters |
 | Batch wait | Maximum wait in seconds for a partial batch; 0 waits for a full batch or video end | Small-batch latency and throughput |
 | Workers | Number of parallel prediction workers in supported pipelines; process pipelines may load one model per worker | Video memory for multiple models and CPU contention |
-| Follow progress | Makes the displayed image follow detection progress | Whether key intervals remain convenient to inspect |
-| Output directory | Location of current detection results | Space, write permissions, and the actual newly created run directory |
+| Follow progress | Makes the displayed image follow inference progress | Whether key intervals remain convenient to inspect |
+| Output directory | Location of current inference results | Space, write permissions, and the actual newly created run directory |
 
 The number of concurrent Batch tasks differs from Workers/Batch size within one task. Increasing both levels simultaneously may substantially increase video memory usage; “device usage is not full” should not be the sole justification.
 
@@ -173,12 +173,12 @@ Check video and cache identity, actual device, the upstream parameter snapshot, 
 
 ## 3.14 Command-Line Inference
 
-The main application provides a `detect` subcommand that calls the existing DetectionWorker without opening the Reviewer interface. Parameters are identical across platforms; see [Startup Commands](01_Basic_Operations.md#131-opening-videos-and-annotations-directly) for replacing the `Reviewer` entry point. Run `Reviewer detect --help` for command-line usage.
+The main application provides an `inference` subcommand that calls InferenceWorker without opening the Reviewer interface. Parameters are identical across platforms; see [Startup Commands](01_Basic_Operations.md#131-opening-videos-and-annotations-directly) for replacing the `Reviewer` entry point. Run `Reviewer inference --help` for command-line usage. Existing scripts can still use the `detect` alias.
 
 ```text
-Reviewer detect --video "videos/example.mp4" --model "models/model.pt" --output-dir "results" --report "batch.json"
-Reviewer detect --video "a.mp4" --video "b.mp4" --report "batch.json"
-Reviewer detect --input-list "videos.txt" --device cpu --mode raw-only --report "batch.json"
+Reviewer inference --video "videos/example.mp4" --model "models/model.pt" --output-dir "results" --report "batch.json"
+Reviewer inference --video "a.mp4" --video "b.mp4" --report "batch.json"
+Reviewer inference --input-list "videos.txt" --device cpu --mode raw-only --report "batch.json"
 ```
 
 `--video` can be repeated and combined with `--input-list`; duplicate paths are processed only once. The list is UTF-8 text with one unquoted video path per line; relative paths in the list resolve against the list directory, while relative paths in the command resolve against the invocation directory.
@@ -190,12 +190,12 @@ videos/b.mp4
 
 | Parameter | Behavior When Omitted |
 | --- | --- |
-| `--model` | Uses detection/model_path in settings.ini or the application's default model path; if the file is absent, reports an error without starting detection |
-| `--output-dir` | Uses the configured detection output directory; creates a separate run directory per video without overwriting existing results |
-| `--preset` | Uses the detection preset and saved postprocessing settings; loads the specified preset when explicitly supplied |
+| `--model` | Uses inference/model_path in settings.ini or the application's default model path; if the file is absent, reports an error without starting inference |
+| `--output-dir` | Uses the configured inference output directory; creates a separate run directory per video without overwriting existing results |
+| `--preset` | Uses the inference preset and saved postprocessing settings; loads the specified preset when explicitly supplied |
 | `--device` | Uses the saved device, or auto if unset |
 | `--mode` | Defaults to raw-postprocess; raw-only is also available |
 | `--preview-end` | Last frame to process, with 0 meaning the entire video; defaults to 0 |
 | `--report` | Specifies the batch result JSON; always specifying it is recommended for compiled packages and automated calls |
 
-YOLO thresholds, input size, batch, pipeline, decoding, and class mapping reuse the application configuration. All input videos, the model, preset, and Worker are validated before the first task begins; missing required inputs or valid defaults cause an error without detection. Multiple videos run sequentially; if one Worker fails, the error is recorded and remaining items continue. Process exit code 0 means all succeeded; 1 means validation or task failure. The report contains `ok`, each video's input/output directory/exit code, and errors, and is also written on validation failure. This command performs detection only, without automatically opening review files or changing current interface inputs. For compiled packages without a console, inspect results in the report.
+YOLO thresholds, input size, batch, pipeline, decoding, and class mapping reuse the application configuration. All input videos, the model, preset, and Worker are validated before the first task begins; missing required inputs or valid defaults cause an error before inference. Multiple videos run sequentially; if one Worker fails, the error is recorded and remaining items continue. Process exit code 0 means all succeeded; 1 means validation or task failure. The report contains `ok`, each video's input/output directory/exit code, and errors, and is also written on validation failure. The command runs inference and leaves the reviewing interface untouched. For compiled packages without a console, inspect results in the report.

@@ -1,0 +1,17 @@
+{
+  "assume_cfr": true,
+  "max_gap_s": 0.30,
+  "max_gap_frames": 2,
+  "segment_gap_s": 0.15,
+  "max_speed": 140,
+  "exclude_isolated_outliers": false,
+  "smooth_sigma_s": null,
+  "stationary_radius": 1.0,
+  "stationary_exit_radius": 1.5,
+  "stationary_min_duration_s": 0.4,
+  "direction_lag_distance": 8,
+  "radial_zones": {"center": [50, 45], "zones": {"inner": [0, 12], "outer": [12, 60]}},
+  "grid": {"bounds": [0, 0, 120, 90], "cell_size": 10},
+  "workers": 2,
+  "note": "For these known 10 FPS pixel-coordinate synthetic samples only."
+}

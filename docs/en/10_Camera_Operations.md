@@ -4,7 +4,7 @@
 
 ## 10.1 Purpose and Coordinates
 
-Camera estimates relative background motion and maps the current image and its annotations to stabilized display coordinates using the same transformation. Expanded motion canvas enlarges that canvas to accommodate transformed images for continuous inspection of the background and targets.
+Camera estimates relative background motion and maps the current image and its annotations to stabilized display coordinates using the same transformation. Fixed canvas enlarges that canvas to accommodate transformed images for continuous inspection of the background and targets.
 
 Object boxes remain stored in source-image pixels for each frame. Canvas display, picking, and editing are mapped back to those coordinates before writing data. Filled regions outside the source image contain no additional video content; their screen coordinates are not source-image coordinates.
 
@@ -26,7 +26,7 @@ Estimate uses the existing facilities to estimate motion. Verify its results aga
 
 ### 10.3.1 Purpose and Prerequisites
 
-Camera Anchor tracking writes template recognition positions to the observation sequence of the selected Camera anchor for use by the existing camera motion model, image stabilization, and Expanded motion canvas. It does not generate an object Track ID or alter other individuals' annotations.
+Camera Anchor tracking writes template recognition positions to the observation sequence of the selected Camera anchor for use by the existing camera motion model, image stabilization, and Fixed canvas. It does not generate an object Track ID or alter other individuals' annotations.
 
 For camera motion estimation, choose a reliable feature on a stationary background as the template. Selecting a moving target introduces a target-following component into stabilization, so the compensation can no longer be interpreted as camera motion alone.
 
@@ -45,7 +45,7 @@ For camera motion estimation, choose a reliable feature on a stationary backgrou
 
 ### 10.3.3 Differences from Object Tracking
 
-- One selected slot is tracked at a time; complete multiple Anchors separately. The existing Camera model's anchor count rules remain unchanged.
+- Track one named anchor at a time. Observations from multiple anchors can contribute to the same compensation fit.
 - Identity is displayed as Anchor N; Class and Assist are not used as object detection parameters, and Assist is disabled.
 - Some Camera slot management controls are locked during an active session to prevent changes to the target slot structure.
 - Alt + left-click does not write object annotations; use Correct, or finish the Camera session before using object Tracking.
@@ -71,24 +71,42 @@ Camera keyframes and toggles are session metadata. Disabling Enable retains anch
 | Anchor | Checked shows anchor points and timeline `+` marks on all pages. Half checked (default) shows points on all pages and `+` only in Camera. Unchecked hides the points and keeps `+` in Camera. Image points require Enable. |
 | HUD / HUD scale | Enables camera information and adjusts its text size; uses the same toggle as Display → HUD → Camera |
 | Threshold | Source-pixel threshold for HUD movement, Estimate keyframe sampling, and robust fitting. Click to confirm cleanup of redundant low-movement anchor samples. Default is 1 px. |
-| Number of anchors | Number of anchor slots used to describe camera motion |
-| Set anchor | Selects the anchor slot currently being operated on |
+| Number of anchors | Enables the first specified number of anchors. The other anchors and observations are retained and dimmed. |
+| Set anchor | Selects an anchor by name. Deleting an anchor leaves the other names intact. |
 | Lock | Locks the corresponding anchor interaction state to prevent accidental changes |
-| Add / Delete / Clear | Adds the current keyframe, deletes the corresponding keyframe, or clears motion records; verify the scope first |
+| Add / Delete / Clear | Adds a keyframe at the current frame, deletes the table selection, or clears all motion records. |
 | Estimate | Estimates camera displacement from video image changes; results still require inspection |
 | Track | Tracks the current background anchor using a template, with a preview before committing |
 
-The anchor table organizes observations/changes by time. Scroll the wheel to move horizontally, or hold Alt to move vertically. Columns share a width; resizing any column resizes all columns. Click a column to navigate to the corresponding frame, and verify the anchor slot before editing values; deleting table selections should affect only the corresponding cells or keyframes. The model name changes with available anchors and geometry; the count selected in the dropdown alone does not guarantee a stable solution.
+The column header reads Key n (frame number) [observation count]. Clicking a cell or column header navigates to that frame and centers the column horizontally. Double-click a column header to change its frame number. The scroll wheel moves horizontally. Hold Alt to scroll vertically. Columns share a common width.
+
+Click an anchor name on the left to select the entire row. Delete removes all observations of that anchor. Select a column to delete a keyframe, or an individual anchor cell to remove the point from that keyframe.
+
+Anchors can have different observed ranges. Each is interpolated within its own first and last observations. A blank keyframe cell means no observation of that anchor was recorded at that keyframe. Cleaning small movements retains each anchor's endpoints.
 
 ## 10.6 Models and Anchor Layout
 
-A single anchor primarily supports translation; two valid, separated anchors can describe translation, rotation, and uniform scaling; more valid points can support affine or projective relationships. Concentrated or collinear anchors make complex transformations unstable. Choose clear, fixed, widely distributed background features in the same plane.
+Choose the compensation mode independently of the number of anchors. Three suitable points can all contribute to a Translation, Similarity, or Affine fit.
 
-Do not use moving honeybees, hornets, swaying vegetation, or strong reflections as stationary background anchors. Camera zoom, viewpoint changes, rolling shutter, and background depth differences may not be fully explained by a single planar model.
+| Mode | Minimum points | Effect |
+| --- | --- | --- |
+| Translation | 1 | Shifts the whole image using the mean displacement of the usable anchors. |
+| Similarity | 2 | Fits translation, rotation, and uniform scaling while preserving angles and aspect ratio. Use separated points. |
+| Affine | 3 | Also allows shear and unequal scaling along the axes while keeping parallel lines parallel. Use non-collinear points. |
+| Perspective | 4 | Fits a planar homography and can compensate for keystone distortion as the viewpoint changes. Use well-distributed points on the same plane and avoid three collinear points in a four-point fit. |
 
-## 10.7 Expanded motion canvas
+Auto selects a model based on the available points and their geometry. A specific mode falls back to a simpler fit for frames with too few points or a degenerate configuration. When a new anchor overlaps existing ones, its first position is mapped to their reference space. Review transitions between disjoint anchor spans, where the observations cannot determine the offset between spans.
 
-With the expanded canvas enabled, the current original image is transformed onto a stabilized canvas that accommodates camera displacement, with background fill outside the original image. Object annotations remain stored in each frame's original image coordinates; display and point selection use the same coordinate mapping.
+Use fixed, well-spaced features in the same plane. Models with more degrees of freedom depend on more accurate and well-distributed observations. Inspect different parts of the frame when the video contains changes in depth, rolling shutter, or a moving background.
+
+## 10.7 Fixed video and Fixed canvas
+
+Choose a mode in Display → Camera canvas.
+
+- **Fixed video** keeps the video in place in the viewer. Axes and grid follow the background and can extend into the visible area outside the picture.
+- **Fixed canvas** transforms each frame onto an expanded canvas that accommodates camera displacement. The background, axes, and grid stay fixed, with background fill outside the original picture.
+
+Both modes store object annotations in their original frame coordinates and use the same mapping for display and point selection. When using mpv_gl, switching to Fixed canvas prompts you to switch to cpu_frames so the video frames can be transformed onto the stable canvas.
 
 The expanded canvas may have different dimensions from the original video. Check resolution and visible boundaries before export; black borders are not space actually captured by the camera. Zooming/panning the view changes only observation, whereas dragging anchors changes camera registration.
 
@@ -103,7 +121,7 @@ Estimate rapidly generates candidate camera records from overall image displacem
 3. Run Track for the current slot, set appropriate template and search regions, and click Run Auto.
 4. Pause and correct manually at occlusions or errors, then confirm before continuing.
 5. After Finish, enable compensation and compare fixed background positions at the start, middle, and end.
-6. Enable Expanded motion canvas if greater displacement must be accommodated.
+6. Enable Fixed canvas if greater displacement must be accommodated.
 7. After stabilization, check the coordinate space and applicable range of Scale calibration.
 8. Save and reload to check Camera records, compensation direction, and canvas boundaries.
 

@@ -16,6 +16,8 @@ Open `Edit → Trajectory`, between the Swap and Scale subtabs. Modes appear in 
 | Redistribute | Change the position assigned to each frame along the current path | Apply assumptions of uniform speed, acceleration/deceleration, or slowing at turns |
 | Transform | Apply an overall geometric transformation to center coordinates | Translate, scale, or rotate an entire segment |
 
+With Camera compensation enabled, Trajectory and Trail use each sample frame's camera transform to share a reference space. The original path, preview, control points, and handles use the same canvas mapping in both the normal and Fixed canvas views. Open the preview with compensation enabled to drag or draw in stabilized coordinates. Apply maps edited centers back to each frame's source image and preserves box dimensions.
+
 ### 6.1.2 Selecting an identity and frame interval
 
 1. Select the target ID in the shared Edit ID field. Preview is unavailable without an ID; this operation does not merge other IDs.
@@ -194,7 +196,7 @@ Parameters irrelevant to the current algorithm do not participate in its core ca
 
 Smooth does not add frames or smooth continuously across actual missing frames. Each continuous segment's endpoints, Lock points, and prominent turns identified with Keep corners enabled are protected.
 
-Stabilized requires Camera compensation to be enabled and a transform available for each frame. It first removes the camera-motion component in display coordinates, smooths in stabilized coordinates, then maps back to the original image. Max px is then measured in stabilized coordinates; displacement statistics relative to the original trajectory still use the source-coordinate results after mapping back.
+Stabilized requires Camera compensation. When selected, smoothing and Max px use stabilized coordinates. When cleared, they use source-image coordinates. With Camera compensation enabled, both choices display a compensated preview. The displacement statistics and the centers written by Apply use source-image coordinates.
 
 **Example:** A honeybee is nearly stationary while the camera shakes slightly. Strong smoothing directly in source coordinates may treat real camera displacement as annotation noise. Establish reliable Camera compensation and choose Stabilized to process residual jitter in a stable reference frame.
 

@@ -173,12 +173,12 @@ Start 启动当前设置对应的任务；Pause 暂停活动任务，保留其�
 
 ## 3.14 命令行调用 Inference
 
-主程序提供 `detect` 子命令，调用现有 DetectionWorker，不打开 Reviewer 界面。各平台参数一致，`Reviewer` 的入口替换方式见 [启动命令](01_基础操作说明.md#131-直接打开视频与标注)。命令行用法可运行 `Reviewer detect --help` 查看。
+主程序提供 `inference` 子命令，调用独立的 InferenceWorker，不打开 Reviewer 界面。各平台参数一致，`Reviewer` 的入口替换方式见 [启动命令](01_基础操作说明.md#131-直接打开视频与标注)。命令行用法可运行 `Reviewer inference --help` 查看。旧脚本中的 `detect` 仍可作为别名使用。
 
 ```text
-Reviewer detect --video "videos/example.mp4" --model "models/model.pt" --output-dir "results" --report "batch.json"
-Reviewer detect --video "a.mp4" --video "b.mp4" --report "batch.json"
-Reviewer detect --input-list "videos.txt" --device cpu --mode raw-only --report "batch.json"
+Reviewer inference --video "videos/example.mp4" --model "models/model.pt" --output-dir "results" --report "batch.json"
+Reviewer inference --video "a.mp4" --video "b.mp4" --report "batch.json"
+Reviewer inference --input-list "videos.txt" --device cpu --mode raw-only --report "batch.json"
 ```
 
 `--video` 可重复；也可与 `--input-list` 合用，重复路径只执行一次。列表为 UTF-8 文本，一行一个视频路径，不加引号；列表内相对路径按列表目录解释，命令中相对路径按调用目录解释。
@@ -190,8 +190,8 @@ videos/b.mp4
 
 | 参数 | 省略时的行为 |
 | --- | --- |
-| `--model` | 使用 settings.ini 的 detection/model_path，或程序默认模型路径；文件不存在则报错，不启动检测 |
-| `--output-dir` | 使用检测输出目录配置；每个视频建立独立运行目录，不覆盖已有结果 |
+| `--model` | 使用 settings.ini 的 inference/model_path，或程序默认模型路径；文件不存在则报错，不启动检测 |
+| `--output-dir` | 使用推理输出目录配置；每个视频建立独立运行目录，不覆盖已有结果 |
 | `--preset` | 使用检测预设与已保存后处理设置；显式指定时加载该预设 |
 | `--device` | 使用已保存设备，未设置为 auto |
 | `--mode` | 默认 raw-postprocess；可选 raw-only |

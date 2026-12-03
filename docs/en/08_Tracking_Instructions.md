@@ -25,9 +25,11 @@ These instructions cover all Tracking entry points and the directly related shar
 
 Annotations use pixel coordinates in the original video image: the coordinate origin is at the upper left, `x` increases to the right, and `y` increases downward. `x/y` represents the box center, and `w/h` represents the width and height of the axis-aligned box, all in original video pixels.
 
-Display zoom, panning, Camera compensation, and Expanded motion canvas only change the mapping between displayed images and interaction coordinates. Mouse clicks are mapped back to original video coordinates before annotations are generated; automatic matching always reads the original video image. Blank areas of an expanded canvas without original video image content cannot be used to add marks or capture templates.
+Display zoom, panning, Camera compensation, and Fixed canvas only change the mapping between displayed images and interaction coordinates. Mouse clicks are mapped back to original video coordinates before annotations are generated; automatic matching always reads the original video image. Blank areas of an expanded canvas without original video image content cannot be used to add marks or capture templates.
 
-Boxes must remain within the original image. Near an edge, the program adjusts the center or limits the dimensions to fit the image boundary. The final box center near an edge may therefore differ slightly from the clicked position. Camera Anchor stores point positions constrained by the source image boundary, independently of object box dimensions.
+Object tracking stores the full box in source coordinates. During active tracking, you can click in the canvas outside the image or drag the center and handles across the image edge. Camera Anchor uses point positions within the source image.
+
+An edge template samples only visible pixels. If a complete template match fails Score or Margin, automatic tracking can retry with part of the template near the predicted position and recover the full box from that match. The partial match still needs to pass Score and Margin and leaves the stored template intact. If too little texture remains visible, pause at the last reliable position or continue manually.
 
 **Example:** The original video is 1920 px wide, and the display window scales the image to half size. A movement of 10 px on screen corresponds to approximately 20 px in the original video; `Offset X = 10` still means 10 px in the original video, rather than 10 px on screen.
 
@@ -88,7 +90,7 @@ The initial values below are the values used when the controls or tracking contr
 
 | Control | Input or initial value | Behavior and purpose |
 | --- | --- | --- |
-| `Add Template` | Toggle button | Enters template selection mode; click the video to sample; click the button again to cancel selection mode |
+| `Add Template` | Toggle button | Samples an existing current or recent box, or enters click-to-sample mode |
 | `Template area` | Visual editing button | Moves or resizes the cyan template box in XYWH form; samples the template again from the current frame when dragging ends |
 | `Search area` | Visual editing button | Adjusts the yellow search region and its center offset; does not change the template image |
 | `Mark offset` | Point selection button | Specifies the final annotation center offset relative to the recognized feature center |
@@ -343,7 +345,9 @@ An ordinary manual left-click or Alt + left-click only specifies a position and 
 
 ### 8.7.1 Template Creation Actions
 
-`Add Template` enters template selection mode, and the next click in the video immediately captures a template; this frame also receives a pending box with source `manual_box`. Releasing the mouse after adjusting `Template area` also captures a new template from the current frame and updates its pending box.
+When continuing an existing ID, `Add Template` or the first `Run Auto` can sample an existing box. The current frame takes priority, followed by the nearest box within the previous six frames in the tracking direction. Reverse tracking therefore looks toward higher frame numbers for its source. Sampling takes the pixels, center, and size from the source frame and leaves the existing annotation intact. A farther box or a box ahead in the tracking direction supplies default width and height for a manual center click.
+
+In click-to-sample mode, `Add Template` captures the template on the next click and creates a pending `manual_box`. Releasing the mouse after editing `Template area` also samples the current frame and updates its pending box.
 
 Alt + Shift + left-click performs the same sampling in the video and switches to `Tracking → Track Motion`. Pressing Alt + Shift alone or clicking outside the video does not enter template selection. After creation, `Run Auto` must be clicked manually; the key combination does not start continuous recognition by itself.
 
@@ -398,9 +402,9 @@ An ordinary annotation SQLite file saves positions and related score fields, but
 | `Template area` | Cyan | Image region describing the target appearance | Recaptures the current frame image and affects the reference dimensions of automatic output boxes |
 | `Search area` | Yellow | Local region in which the template may be sought in this frame | Changes searchable positions and computation without modifying the template image |
 
-Both tools use XYWH: drag inside the box to move it and drag handles to resize it. Starting Auto exits region adjustment mode. Each time a template is reset, the search center offset relative to the template center is recorded in original video pixels; moving Search area moves the template reference box with that offset rather than forcing concentric boxes. Independently moving or resizing Template area and releasing resamples it and records the new relative position. Changing the search region does not rewrite existing annotation points or template pixels; actual accepted positions still come from matching results.
+Drag inside either box to move it, or drag a handle to resize it. Use `Template area` and `Search area` to position the two boxes in either order. The offset comes from the centers you set. If you position the search region first and sample on the same frame, that search region is used. Editing the template samples the image again. Outside adjustment mode, both regions move together with the tracked or guided position. The search region and its center offset rotate with the template, keeping the configured search width and height.
 
-The search region must accommodate the entire candidate template. Image edges limit the effective search region; with rotation or scaling enabled, the transformed template's enclosing extent must also fit. An overly small search region may miss the target; an overly large one increases candidates and processing time.
+The candidate must fit the actual search outline. Where the search region crosses the image edge, it is clipped in place. Partial template matching at the edge uses the visible portion. A small region can miss the target, and a large region takes more time to search.
 
 **Example:** A target may move 20 px horizontally in one frame, and the template is 19 px wide. A search box only 20 px wide cannot provide a center movement range of 20 px on either side; the template's own width must also be included.
 
@@ -413,7 +417,7 @@ The search region must accommodate the entire candidate template. Image edges li
 | `Fixed` | Fixed absolute center | Fixed activity region or nearly stationary target | Does not automatically follow a target leaving the region |
 | `Cursor` | Mouse position in the video | The operator knows the target region | Linked to Mouse guided; hold the left mouse button to guide |
 
-Predict, Follow, and Cursor obtain a reference center and then apply the search offset recorded during the latest template sampling; Fixed uses a fixed absolute center. Manual correction, pause/resume, and reverse continuation retain the offset between boxes without resetting it. During mouse guidance, the template reference box and search box move by the same displacement. For example, if the search center is 20 px right and 5 px above the template center, that relationship remains after movement. Changing the search region invalidates previous failed candidates; Resume performs recognition again instead of directly confirming the old position.
+Predict, Follow, and Cursor obtain a reference center and apply the configured search offset. Fixed uses an absolute center. The overlays show the current picture's pose, and prediction for the next frame is used when matching that frame. Manual correction, resuming, and reverse continuation retain the offset. After a search region edit, Resume uses the new region.
 
 Motion prediction uses the recognized feature center. With Mark offset set, the final annotation center may differ; manual specification gives the final target position, and the program derives the recognition center from the offset.
 
@@ -533,7 +537,7 @@ This function only determines which weights to use. The existing luminance/gradi
 
 Background saves region coordinates and reads that region in the calibration frame; it does not continuously update in every tracked frame. Later Recalculate operations or new templates read the image at those coordinates again in the corresponding calibration frame; it is neither a permanently frozen background screenshot nor a full-scene background model. Reliable-match updates in Adaptive remain independent of frame-by-frame sampling of that region.
 
-The background rectangle uses original video coordinates and is displayed through the existing coordinate mapping under Camera stabilization and Expanded motion canvas. It provides weight evidence only: it is not an annotation box, does not constrain actual search positions, and does not change Search area. Background comparison uses luminance, gradient, color, and edge responses from a complete template window, not just average color samples. Even for uniform backgrounds, region width and height must each be at least those of the participating templates; when template dimensions differ, the region must accommodate the largest template. A compact representative region is sufficient and need not cover the whole image; undersized regions fall back to surrounding background evidence. Fixed mode retains manual weights without redistributing them from this region.
+The background rectangle uses original video coordinates and is displayed through the existing coordinate mapping under Camera stabilization and Fixed canvas. It provides weight evidence only: it is not an annotation box, does not constrain actual search positions, and does not change Search area. Background comparison uses luminance, gradient, color, and edge responses from a complete template window, not just average color samples. Even for uniform backgrounds, region width and height must each be at least those of the participating templates; when template dimensions differ, the region must accommodate the largest template. A compact representative region is sufficient and need not cover the whole image; undersized regions fall back to surrounding background evidence. Fixed mode retains manual weights without redistributing them from this region.
 
 **Example:** The target and a wooden board have similar average colors but distinct texture and edges. Calibration may reduce the relative Color proportion and increase distinguishing structural cues; if a neighboring insect is also structurally very similar, Margin may remain insufficient. Reduce the search region or reposition manually rather than treating weight adjustment as an identity guarantee.
 
@@ -643,7 +647,7 @@ All refinement results must pass local boundary checks:
 - Keep the initially specified position inside the box; for a manual click at an image edge, also check the actual clicked position.
 - Limit horizontal center displacement to `max(2 px, initial width / 2)` and vertical displacement to `max(2 px, initial height / 2)`.
 - Limit width to `max(8 px, initial width × 2)` and height to `max(8 px, initial height × 2)`.
-- Require valid coordinates and positive dimensions that can be constrained within video boundaries.
+- Require valid coordinates and positive dimensions. A box crossing the image edge keeps the original tracking result.
 
 **Example:** For an initial 10 × 8 px box, the permitted size limits are 20 × 16 px and the axis-wise center displacement limits are 5 px and 4 px. A nearby 60 × 40 px region detected by the model does not replace the initial box.
 
@@ -659,7 +663,7 @@ Edge does not recognize semantic classes such as `bee` or `hornet`. Results may 
 
 ### 8.12.4 YOLO
 
-Uses the model, Device, Half, and other settings configured in Inference to perform inference on a local ROI through the external DetectionWorker. The model is loaded on demand and reused; full-video Inference does not need to be completed first.
+Uses the model, Device, Half, and other settings configured in Inference to perform inference on a local ROI through the external InferenceWorker. The model is loaded on demand and reused; full-video Inference does not need to be completed first.
 
 Procedure:
 
@@ -671,7 +675,7 @@ Procedure:
 
 Local candidates are first restricted to the same class; among candidates containing the initial point, those with nearer centers are preferred. The final result must still pass shared boundary checks. ROI inference uses its own local configuration; do not assume that every full-video Inference parameter applies individually to Assist. The template matching Score threshold also does not control YOLO confidence.
 
-YOLO supports devices available in the runtime; auto selects an available device in the detection environment and can use a GPU when CUDA is available. Half precision applies only on supported devices. Automatic template tracking itself still uses CPU/OpenCV; enabling GPU YOLO Assist does not turn template matching into a GPU algorithm.
+YOLO supports devices available in the runtime; auto selects an available device in the inference environment and can use a GPU when CUDA is available. Half precision applies only on supported devices. Automatic template tracking itself still uses CPU/OpenCV; enabling GPU YOLO Assist does not turn template matching into a GPU algorithm.
 
 ### 8.12.5 Asynchrony and Result Validity
 
@@ -681,7 +685,7 @@ After remarking the same frame, pausing, navigating, changing Assist, Finish, or
 
 ROI assistance is temporarily unavailable during full-video Inference, but manual initial boxes can still be recorded; the assistance model can be prepared again after full-video inference ends. After changing the model, device, or precision, the next assistance request prepares a worker using the new configuration.
 
-The external standalone DetectionWorker must support the ROI service interface. If an older standalone worker does not, the status line reports the issue and retains the initial box; this does not imply failure of the original manual mark.
+The external standalone InferenceWorker must support the ROI service interface. If an older standalone worker does not, the status line reports the issue and retains the initial box; this does not imply failure of the original manual mark.
 
 ## 8.13 Overwriting, Deletion, Undo, and Redo
 
@@ -974,7 +978,7 @@ After identity unification, fill the missing segment forward or backward with th
 | `Candidate is outside the manual box.` | Retry result is too far from the manual correction | Retain the manual point and inspect templates and search center; do not treat a high score as identity confirmation |
 | `Frame … already has this ID.` | An existing position is encountered in the automatic direction | Inspect the point and retain it, confirm overwriting for this run, enable Overwrite, or delete a range |
 | `Navigation paused tracking; pending rows retained.` | Navigation paused execution without losing data | Check the current frame, then Resume or Finish |
-| `Hold left mouse button near target inside video.` | Cursor/Mouse guided is waiting for guidance | Hold the left button inside the video or switch to another Search mode |
+| `Hold left mouse button near the target.` | Cursor/Mouse guided is waiting for guidance | Hold the left button near the target on the canvas or switch to another Search mode |
 | `Start/End of video. Finish to commit.` | A video boundary has been reached | Inspect and Finish; the CSV has not been saved automatically |
 | `Apply or discard the curve preview…` | A curve preview is unresolved | Apply or Discard before saving or switching to an operation requiring commitment |
 | `Select a range containing at least two existing positions.` | Selected segment is insufficient to define a trajectory | Expand to include two existing points or add endpoints manually |

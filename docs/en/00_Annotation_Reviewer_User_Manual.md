@@ -19,12 +19,13 @@ This manual describes the inputs, operating procedures, practical effects, algor
 | 7 | [Match: manual and automatic trajectory alignment, candidates, binding, and review](07_Match_Operations.md) |
 | 8 | [Tracking: manual addition, template tracking, and manual takeover](08_Tracking_Instructions.md) |
 | 9 | [Scale: calibration bars, lengths, angles, and spatial measurement](09_Scale_Operations.md) |
-| 10 | [Camera: anchors, stabilization, and Expanded motion canvas](10_Camera_Operations.md) |
+| 10 | [Camera: anchors, stabilization, and Fixed canvas](10_Camera_Operations.md) |
 | 11 | [Markers and Events: reference information, subjects, events, and verification](11_Markers_and_Events_Operations.md) |
 | 12 | [Undo, redo, and recovery](12_Undo_and_Recovery.md) |
 | 13 | [Boutlist creation, field mapping, and synchronization](13_Creating_and_Using_a_Boutlist.md) |
 | 14 | [Settings, decoding, rendering, performance, and Profiler](14_Settings_and_Performance.md) |
 | 15 | [Terminology, shortcuts, and data conventions](15_Terminology_Shortcuts_and_Data_Conventions.md) |
+| 16 | [Output data analysis guide](16_Output_Data_Analysis_Guide.md) |
 
 ## 0.3 Standard Workflow
 
@@ -36,6 +37,7 @@ This manual describes the inputs, operating procedures, practical effects, algor
 6. Record Markers, Events, subject identities, and verification status.
 7. Check History, transitions at segment boundaries, and source fields, and save the results; reopen the file for spot checks.
 8. Treat annotated video as a separate output. Verify display and encoding with a short clip before exporting the full video.
+9. For analysis, verify timing, coordinates, identity, and missing observations in the saved annotations before computing and summarizing metrics. See the [Output Data Analysis Guide](16_Output_Data_Analysis_Guide.md).
 
 ## 0.4 Shared Conventions
 
@@ -46,7 +48,7 @@ This manual describes the inputs, operating procedures, practical effects, algor
 - Hover over labels for explanations and over input fields to view their current contents; buttons and checkboxes describe their actions.
 - Percentage match scores, model confidence, geometric residuals, and position sources are different measures.
 - Interpolation, smoothing, redistribution, and position holding rely on assumptions. Visually smooth results alone do not establish more accurate reconstruction of actual motion.
-- Save original videos, detection outputs, and manually reviewed results separately. Recovery snapshots support recovery and do not replace formal results.
+- Save original videos, inference outputs, and manually reviewed results separately. Recovery snapshots support recovery and do not replace formal results.
 
 ## 0.5 Task-Based Reference
 
@@ -64,3 +66,4 @@ This manual describes the inputs, operating procedures, practical effects, algor
 | Unexpected exit, operating errors, or comparison of alternatives | 12 |
 | Quickly open multiple bouts and write back changes | 13 |
 | Playback, tracking, or export performance | 14 |
+| Preprocess trajectories, calculate motion and spatial metrics, or structure an analysis project | [16](16_Output_Data_Analysis_Guide.md) |

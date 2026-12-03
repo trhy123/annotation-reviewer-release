@@ -4,7 +4,7 @@
 
 ## 1.1 Scope and Input Preparation
 
-Annotation Reviewer is used to view videos and frame-by-frame annotations, correct identities, positions, and trajectories, and record segment events and spatial calibration. Videos, automatic annotation SQLite files, manual Tracker trajectories, and raw detection caches are separate sources; opening one does not mean that the others have been matched or aligned.
+Annotation Reviewer is used to view videos and frame-by-frame annotations, correct identities, positions, and trajectories, and record segment events and spatial calibration. Videos, automatic annotation SQLite files, manual Tracker trajectories, and raw inference caches are separate sources; opening one does not mean that the others have been matched or aligned.
 
 When preparing files, retain the original videos and annotation files. Use separate filenames for manually reviewed results. Check the actual loaded paths in File rather than identifying a segment solely by similar filenames in the window.
 
@@ -28,13 +28,15 @@ The source-build window title includes the process PID, for example `Annotation 
 
 ### 1.2.2 Running a Release Package
 
-Run the main application in the release package. Inference tasks are executed by a separate DetectionWorker; retain the dependency directories, presets, media runtime, and inference subprocess alongside the main executable. The `presets_detection/` directory in the release package root is the shared preset source for the GUI and Worker.
+At startup, a separate process paints and reads back a small OpenGL image. If the graphics test fails or times out, the dialog offers a software canvas and software video decoding for this session. The next normal launch tests the graphics driver again. Startup failures are recorded in `annotation_reviewer_startup_error.log` in the application folder. The dialog shows the actual log path, including when the application folder is read-only.
+
+Run the main application in the release package. Inference tasks are executed by a separate InferenceWorker; retain the dependency directories, presets, media runtime, and inference subprocess alongside the main executable. The `presets_inference/` directory in the release package root is the shared preset source for the GUI and Worker.
 
 ### 1.2.3 Locating the Configuration File
 
 The configuration file is named **settings.ini**. If it cannot be found or read at startup, or lacks a usable class configuration, the application first displays the expected path and the options **Locate settings.ini…**, **Use defaults**, and **Cancel**. The selected INI file is copied to the displayed path and takes effect before the main window reads Class and other settings; the original remains unchanged. Use defaults uses the template bundled for the current platform, and Cancel cancels startup. An existing unusable configuration is backed up before replacement.
 
-On macOS, `settings.ini` alongside the `.app` still takes priority; if absent, `~/Library/Application Support/AnnotationReviewer/settings.ini` is used. The location dialog explicitly displays the destination used for this launch and does not write configuration inside the `.app`. The GUI and DetectionWorker share this path and the platform template inside the Bundle. After selecting a configuration from another location, relative model, cache, and output paths are still interpreted relative to the destination configuration directory.
+On macOS, `settings.ini` alongside the `.app` still takes priority; if absent, `~/Library/Application Support/AnnotationReviewer/settings.ini` is used. The location dialog explicitly displays the destination used for this launch and does not write configuration inside the `.app`. The GUI and InferenceWorker share this path and the platform template inside the Bundle. After selecting a configuration from another location, relative model, cache, and output paths are still interpreted relative to the destination configuration directory.
 
 | Run Mode | Configuration Location and Handling When Missing |
 | --- | --- |
@@ -42,7 +44,7 @@ On macOS, `settings.ini` alongside the `.app` still takes priority; if absent, `
 | Windows / Linux portable package | `settings.ini` alongside the main executable; if missing, prompts for a file and copies it to the executable directory, without automatically reading Roaming or Linux user configuration directories |
 | macOS compiled package | A configuration alongside the `.app` takes priority; otherwise uses the Application Support directory above, and if still missing, prompts for a file and copies it to that user directory |
 
-The DetectionWorker subdirectory is not a separate configuration location. Use defaults adopts the class definitions in the platform template; locate the original configuration to retain the original project's classes and groups. When the configuration is missing, a file must be located, defaults selected, or startup canceled; the application does not silently adopt another project's configuration.
+The InferenceWorker subdirectory is not a separate configuration location. Use defaults adopts the class definitions in the platform template; locate the original configuration to retain the original project's classes and groups. When the configuration is missing, a file must be located, defaults selected, or startup canceled; the application does not silently adopt another project's configuration.
 
 ## 1.3 Opening Files
 
@@ -74,7 +76,7 @@ Reviewer --annotation "data/annotations.sqlite" --video "data/video.mp4" --manua
 
 Annotations, video, and `.trk` files may appear in any order, and any one type may be supplied on its own. When both annotations and video are explicitly specified, they are used directly without requiring Boutlist or using it to locate or replace files. When only one file is supplied, the normal corresponding-file settings still determine whether a corresponding file is found automatically. Relative arguments are resolved against the working directory at invocation; quote paths containing spaces. The general Windows startup script `start_annotation_reviewer.bat` remains available and accepts exactly the same parameters.
 
-Use `--manual-track` (alias `--trk`) for manual trajectories; the `.trk` and manual trajectory CSV / TXT / TSV formats available through the normal opening interface are supported. Manual trajectory CSV and annotation CSV share the same extension, so their roles must be specified explicitly using parameters. Opening follows the normal manual trajectory metadata confirmation dialog: check frame rate, reversal, alignment, and spatial settings rather than automatically assuming they match the video. `--raw-cache` mounts a raw detection SQLite file and uses its video matching checks; a raw cache is not treated as a manually reviewed result.
+Use `--manual-track` (alias `--trk`) for manual trajectories; the `.trk` and manual trajectory CSV / TXT / TSV formats available through the normal opening interface are supported. Manual trajectory CSV and annotation CSV share the same extension, so their roles must be specified explicitly using parameters. Opening follows the normal manual trajectory metadata confirmation dialog: check frame rate, reversal, alignment, and spatial settings rather than automatically assuming they match the video. `--raw-cache` mounts a raw inference SQLite file and uses its video matching checks; a raw cache is not treated as a manually reviewed result.
 
 ```text
 Reviewer --video "data/video.mp4" --manual-track "data/manual.csv"
@@ -91,6 +93,8 @@ On macOS, the system `open` command can also be used with the same parameter nam
 4. Check Start, End, Capture, manual trajectory alignment, and the scale summary.
 5. If multiple candidate records refer to the same file, explicitly select the current bout; do not synchronize metadata from another row to the current segment.
 
+If the metadata in the annotation file is inconsistent with that in the boutlist, a **Metadata conflict** window will pop up, where you can select a source and click **Preview** to apply its conflicting values to the working annotation. **Revert preview** restores the values changed by this window and keeps fields you edited separately afterward. **Confirm** applies the selected source and closes the window. Closing the window with × keeps the values currently in use.
+
 See [Creating and Using Boutlist](13_Creating_and_Using_a_Boutlist.md) for field formats, example tables, and synchronization procedures.
 
 ### 1.3.3 Closing or Replacing Source Files
@@ -98,6 +102,8 @@ See [Creating and Using Boutlist](13_Creating_and_Using_a_Boutlist.md) for field
 File → Select opens an annotation file. If annotations are already open, choose Append to add the new rows or Replace to open the selected document and its history. The source list selects which source Close removes from the current session. Close leaves the disk file intact. Closing a raw cache only detaches the cache association. Closing the video or using Close at the bottom, after handling unsaved-change prompts, clears this video's data, selected identities, input ranges, endpoints, events, templates, Camera anchors, staged drafts, and previews; parameter thresholds, rendering mode, and other application settings are retained. Before replacing a video or closing a session, finish uncommitted edits and handle the unsaved-result prompt.
 
 ### 1.3.4 Video Indexing and Image Identity
+
+Use **Open Annotation** to open a SQLite or CSV annotation file on its own. The canvas opens at the first annotated frame and supports navigation, box selection, editing, and saving. A thin frame boundary is shown when the file records the video resolution. Otherwise, the view fits the annotation coordinates and leaves the boundary blank. **Export** can draw the annotations on a black video background. Image-based Tracking, Inference, and video thumbnails require the source video.
 
 The first opening scans decoded pictures in the background to build an exact frame index; progress appears in the lower-right corner. The percentage uses the estimated total until the scan finishes. The scan reads timestamps without retaining full-resolution pictures, uses hardware decoding when available, and falls back to software decoding. An unchanged video reuses its saved index on later openings.
 
@@ -140,7 +146,7 @@ A full path can also be specified, for example `--review-queue "E:\annotation_re
 Reviewer --review-queue "data/review_queue.csv" --boutlist "data/field_boutlist.csv"
 ```
 
-Reviewer treats the specified Boutlist as open and matches each queue entry to a unique row using its bout ID. The queue can omit `detection_file` when the matched Boutlist row provides it. If both tables specify a file, the paths must resolve to the same annotation. Unmatched entries and file conflicts are disabled in gray. Hover over the row for the reason.
+Reviewer treats the specified Boutlist as open and matches each queue entry to a unique row using its bout ID. The queue can omit `annotation_file` when the matched Boutlist row provides it. If both tables specify a file, the paths must resolve to the same annotation. Unmatched entries and file conflicts are disabled in gray. Hover over the row for the reason.
 
 With an explicit `--boutlist`, **Save** also synchronizes changed Markers fields such as Capture, Victim and nest coordinates, and verifies that the annotation file still matches the chosen row. **Verify** and **Verify review status before saving** are also available when the queue opens from annotation paths alone. In that case, verification fields can be written if exactly one row in the configured Boutlist resolves to the open annotation file. Otherwise the dialog explains why they cannot be saved. Normal / Fixed / Pending stay in the queue CSV; verification answers stay in the Boutlist.
 
@@ -160,7 +166,7 @@ Reviewer --annotation "data/annotations.sqlite" --video "data/video.mp4" --trk "
 | `--annotation PATH` | Opens annotation SQLite / CSV |
 | `--video PATH` | Opens a video |
 | `--manual-track PATH` / `--trk PATH` | Opens manual trajectories |
-| `--raw-cache PATH` | Mounts a raw detection cache |
+| `--raw-cache PATH` | Mounts a raw inference cache |
 | `--review-queue PATH` | Opens the complete review queue; cannot be combined with direct file arguments |
 | `--boutlist PATH` | Opens and binds the specified Boutlist for queue or direct-target review |
 | `--review-index N` | Initial list entry, with indices starting at 0 |
@@ -176,7 +182,7 @@ Reviewer --annotation "data/annotations.sqlite" --video "data/video.mp4" --trk "
 
 **CSV Format and Programmatic Calls**
 
-A standalone queue needs `detection_file` (`annotation_file` is also supported). With a Boutlist, an entry can supply a bout ID and use the annotation path from its matched row.
+A standalone queue needs `annotation_file`. Existing queues can use the old `detection_file` or `detection_csv` headers. With a Boutlist, an entry can supply a bout ID and use the annotation path from its matched row.
 
 | Field | Contents |
 |---|---|
@@ -185,7 +191,7 @@ A standalone queue needs `detection_file` (`annotation_file` is also supported).
 | `kind`, `reason` | Chinese kind and specific reason for verification |
 | `phase`, `status` | Phase and verification status |
 | `track_id`, `other_track_id`, `target_ids` | IDs to select; `target_ids` accepts comma, semicolon, or space separators |
-| `detection_file`, `origin_video_file` | Annotation and video paths, absolute or relative to the CSV |
+| `annotation_file`, `origin_video_file` | Annotation and video paths, absolute or relative to the CSV |
 | `manual_track_file` (or `trk_file`), `raw_cache` | Optional manual trajectory and raw cache paths, also resolved relative to the CSV |
 
 CSV uses UTF-8 and supports a BOM. Extra columns are preserved when reading and writing back. The application does not automatically translate English reasons in arbitrary older lists; new lists should enter `kind` and `reason` directly in Chinese.
@@ -204,7 +210,7 @@ To navigate directly to a target from the current application without a queue pa
 ```python
 from app.review_launch import open_review_target
 opened = open_review_target(window, {
-    "detection_file": "data/annotations.sqlite",
+    "annotation_file": "data/annotations.sqlite",
     "origin_video_file": "data/video.mp4",
     "start_frame": 100,
     "end_frame": 150,
@@ -232,7 +238,7 @@ Source locations: `app/review_launch.py` handles startup parameters and the publ
 | Play/pause | Displays continuously or stops | Does not commit edits |
 | Reverse, keyboard R | Enables/disables reverse playback | Set separately from Tracking Reverse |
 | Loop | Loops at the effective playback range boundaries | Does not duplicate trajectories |
-| Speed | Sets the playback speed multiplier; also the speed limit for Auto Tracking | Does not change video FPS or CSV frame numbers |
+| Speed | Sets the playback and annotated video export speed multiplier. Also sets the speed limit for Auto Tracking | The source frame rate and CSV frame numbers retain their original values |
 | Click or drag the progress bar | Seeks to the frame specified by the horizontal click position | Pauses ongoing Auto Tracking and retains points pending commitment |
 | Click a band or symbol marker below the progress bar | Seeks to a frame in the visible range or the corresponding marker frame | May snap to nearby endpoints; distant blank areas do not change the frame |
 | Ctrl + mouse wheel | Zooms around a point near the pointer | Does not change original-image coordinates |
@@ -286,7 +292,15 @@ Main-window buttons, checkboxes, and noneditable drop-downs do not consume the s
 
 Finish in Tracking, Apply in Trajectory, and Apply in Scale commit the current operation to working data; they do not directly complete a SQLite save. History records committed operations; recovery snapshots support recovery after interruption and likewise do not replace formal output.
 
-### 1.5.2 Saving Procedure
+### 1.5.2 View unsaved changes
+
+**History → Unsaved changes (n)** shows the pending rows from History. In History, a bold asterisk in the Time column marks these rows. One row can represent several edits or values, and the count includes the items in those rows. Values imported from Boutlist are pending until the annotation is saved. A recovery snapshot without a saved baseline can show a summary of recovered changes.
+
+- Use **Undo** or **Redo** in the window to move one step in the same sequence as the main History. For an older edit, select its row and click **Undo to selection**. The confirmation lists the selected edit and any later steps that will also be undone.
+- To restore only one item, select its row, choose the field, marker, event interval, or anchor at the specified frame in the list below the table, and click **Restore saved value**. The entry shows the saved → current value. When values depend on one another, the program indicates which related value also needs to be restored. These restorations change working data and enter History.
+- Closing the window keeps the current edits. When the working annotation returns to its saved state, the title asterisk and the File tab’s **To be saved** marker clear.
+
+### 1.5.3 Saving Procedure
 
 1. Complete the current edit: use Finish/Cancel in Tracking, Apply/Discard in Trajectory, and Apply or cancel in Scale; end Continuous editing.
 2. Check keyframes, both trajectory ends, identity transitions, and metadata.
@@ -296,7 +310,7 @@ Finish in Tracking, Apply in Trajectory, and Apply in Scale commit the current o
 6. If prompted to write back to Boutlist, check the record and fields before choosing; this is separate from writing the annotation SQLite file.
 7. Reopen the output and spot-check keyframes and metadata.
 
-### 1.5.3 SQLite Output Scope and Contents
+### 1.5.4 SQLite Output Scope and Contents
 
 A full save outputs working annotations and their metadata. Output limited to Start–End includes both endpoints and preserves original video frame numbers; for example, output for 1000–1200 still starts at frame=1000. Working data outside the range is not removed from the session as a result.
 
@@ -304,11 +318,11 @@ With segment output selected, Save synchronizes the current result database's fi
 
 **Example:** With Start=1, End=112, and a 248-frame video, selecting this option and clicking Save retains only frame=1–112 in the current database's final annotations; annotations for frames 113–248 remain in the current in-memory session. Unchecking the option and saving again before closing saves the complete current in-memory working table. After reopening the segment database, unchecking the option cannot restore unloaded annotations outside the range. Original detections and row-level save history provide provenance and are not automatically injected into working annotations.
 
-The data-area table is a viewing and selection interface. Save / Save as saves the current working annotations rather than exporting the currently highlighted table cells. The working table and original raw data are saved in separate tables; raw rows are not mixed into working annotations. A loaded project or the detection cache for the same current video is included in the SQLite annotation file at save time; explicitly Load result in Inference first when postprocessed results are required.
+The data-area table is a viewing and selection interface. Save / Save as saves the current working annotations rather than exporting the currently highlighted table cells. The working table and original raw data are saved in separate tables; raw rows are not mixed into working annotations. A loaded project or the inference cache for the same current video is included in the SQLite annotation file at save time; explicitly Load result in Inference first when postprocessed results are required.
 
 `info_points`, `info_events`, `scale_calibration`, and similar fields store analysis metadata. The complete Scale JSON is saved in the annotation file; Boutlist can write back both a short scale summary and the complete JSON according to field mappings. Do not retain only x/y while deleting identity and source fields and then treat the file as a complete reviewed project.
 
-### 1.5.4 Result Databases and Incremental Saving
+### 1.5.5 Result Databases and Incremental Saving
 
 Each video uses one SQLite annotation file containing final working annotations, metadata, and operation records; original raw detections, when available, are embedded in the same file. Working annotations can be fully saved and edited without raw data, but Inference postprocessing cannot be rerun from them. When raw data is already embedded in the project, saving as or moving the result does not require an external raw cache, result JSON, or `_edit_log.txt`.
 
@@ -354,7 +368,7 @@ All three modes retain the current in-memory Undo/Redo stack and follow the exis
 
 Legacy CSV can be opened, appended, or used to replace a source. After importing, save as `.sqlite` to complete conversion; the original CSV is retained. To retain both a full database and a segment, use Save as to output a separate database; segments always retain original frame numbers.
 
-### 1.5.5 Legacy CSV Compatibility Export
+### 1.5.6 Legacy CSV Compatibility Export
 
 Legacy CSV in Save as outputs a UTF-8 BOM frame-by-frame result table with annotation fields and required metadata. Video information and Markers, Events, Scale, and Camera JSON are written to the first row and to a same-name `.metadata.json` file. A CSV with annotation rows can be reopened from its embedded JSON alone. Keep the sidecar for an empty table. Range export includes both endpoints and preserves original frame numbers.
 
@@ -368,7 +382,7 @@ CSV is a compact interchange format for results. Use SQLite to keep raw detectio
 | --- | --- |
 | Export Range | Inclusive frame range; supports `1-2990`, `-2990`, and `1-` |
 | From Start to End | Includes the analysis intervals in Markers and their endpoints, skipping the gaps between intervals. Unchecking restores the manual range |
-| Picture range | Left X is the selection's left-edge horizontal coordinate and Top Y its top-edge vertical coordinate, both in pixels relative to the top-left corner of the complete output canvas; W/H is the selection width/height. Defaults to the full image; uses expanded-canvas coordinates when Expanded motion canvas is enabled |
+| Picture range | Left X is the selection's left-edge horizontal coordinate and Top Y its top-edge vertical coordinate, both in pixels relative to the top-left corner of the complete output canvas; W/H is the selection width/height. Defaults to the full image; uses expanded-canvas coordinates when Fixed canvas is enabled |
 | Select area | Draws and adjusts the export region on the main image; click again to finish. The dark masked area is excluded from output |
 | FFmpeg / Browse | Specifies an FFmpeg executable with the required encoders |
 | Encoder | Video encoder, such as libx264 or an available hardware encoder |
@@ -377,6 +391,10 @@ CSV is a compact interchange format for results. Use SQLite to keep raw detectio
 | Render workers | CPU worker parallelism for exporting Overlay, not inference parallelism for Inference |
 
 ### 1.6.2 Export Procedure and Checks
+
+Export reads Speed from the main window when the job starts. It keeps every selected frame in order and uses the timestamps of the chosen ranges to calculate a constant output frame rate. At Speed 2, the output lasts half as long as the selected source footage.
+
+With an annotation file alone, Export uses a black background and draws the selected boxes, trails, and HUD. It uses the stored resolution or the annotation canvas size, with the stored frame rate or 25 fps as the basis for Speed. Frame ranges and cropping are available.
 
 1. Save working annotations and configure the boxes, IDs, trail, Axis, Scale/grid, and Camera compensation to display.
 2. Click Export in File, then confirm the time range, image region, and encoding parameters in the nonmodal Export settings window; Settings can also be used to adjust them separately. This window does not lock the main interface or actively take focus when displayed; click an input field to edit normally.
@@ -387,6 +405,8 @@ CSV is a compact interchange format for results. Use SQLite to keep raw detectio
 The time range and image selection belong only to the current video session and are not written to settings.ini. Closing Export settings or pressing Cancel retains the entered range without starting export; reopening restores the current input. While the File page is in the foreground, the image selection mask and red range band below the progress bar remain visible; switching videos clears the range. Video export follows Display's Overlay renderer: Qt raster uses Qt drawing without creating an OpenGL context, while OpenGL uses retained rendering. Annotation elements use the current display settings in Display; cropping occurs after canvas composition, and the HUD is rearranged within the final image. YUV 4:2:0 encoding requires even dimensions; an odd width or height is padded by one pixel on the right or bottom.
 
 Canceling export does not undo annotation edits, but intermediate output from a canceled export must not be treated as a successful file. The video encoder and Overlay rendering backend operate separately: using a hardware encoder does not imply that boxes and trajectories are rendered by the GPU.
+
+An export configured for NVENC tests hardware encoding before rendering. Windows tries D3D11 upload first. If NVENC cannot start, the export uses libx264 and the progress window shows the fallback.
 
 ## 1.7 Check Order for Common Problems
 

@@ -132,3 +132,5 @@ SQLite is the working annotation format. It stores the current annotations, meta
 Projects with different raw sources cannot be appended directly into one database, as raw row indices could then refer to detections from another sequence. Saving a new project under a new name cannot overwrite another existing project; Save can update the current file normally. Appending legacy CSV without verifiable raw identity may retain `legacy_raw_det_index` / `legacy_raw_frame` for checking, but does not establish links to the current raw data.
 
 CSV export is compact. First-row JSON and `.metadata.json` carry metadata. Complex objects export as JSON text, and CSV type inference may change leading zeros or empty strings. Use SQLite for exact types and working history. [Saving annotations](01_Basic_Operations.md#15-saving-annotations-and-exporting-data-tables)
+
+Before calculating metrics from saved annotations, verify the time basis, coordinate space, analysis window, and valid observations. See the [Output Data Analysis Guide](16_Output_Data_Analysis_Guide.md) for preprocessing and a worked example.

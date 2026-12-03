@@ -1,5 +1,7 @@
-﻿# Preserve booktabs rules and add full-width alternating row shading.
-$texPath = Join-Path $PSScriptRoot 'content.tex'
+param([string]$ContentFile, [string]$MainFile)
+$ErrorActionPreference = "Stop"
+# Preserve booktabs rules and add full-width alternating row shading.
+$texPath = Join-Path $PSScriptRoot $ContentFile
 $tex = [IO.File]::ReadAllText($texPath)
 $tex = [regex]::Replace($tex, '(?s)\\begin\{longtable\}.*?\\end\{longtable\}', {
     param($match)
@@ -22,7 +24,10 @@ $tex = [regex]::Replace($tex, '(?s)\\begin\{longtable\}.*?\\end\{longtable\}', {
     $row = 0
     $startRow = $true
     $depth = 0
-    foreach ($line in ($parts[1].Replace('\bottomrule', '') -split '\r?\n')) {
+    # Pandoc 3 writes a last footer before the body. Replace it with the footer above,
+    # or row shading would start on \noalign{} instead of the first data row.
+    $rows = [regex]::Replace($parts[1], '(?m)^[ \t]*\\bottomrule(?:\\noalign\{\})?[ \t]*(?:\r?\n[ \t]*\\endlastfoot[ \t]*)?\r?\n', '')
+    foreach ($line in ($rows -split '\r?\n')) {
         if ($startRow -and $line.Trim() -and $line -notmatch '^\\(?:bottomrule|end\{longtable\})') {
             $shade = if ($row % 2 -eq 0) { 'rowshade' } else { 'white' }
             [void]$body.AppendLine('\rowcolor{' + $shade + '}')
@@ -42,4 +47,4 @@ $tex = [regex]::Replace($tex, '\\hyperlink\{([^}]+)\}', {
     param($match)
     if ($labels.Contains($match.Groups[1].Value)) { '\hyperref[' + $match.Groups[1].Value + ']' } else { $match.Value }
 })
-[IO.File]::WriteAllText($texPath, ('% !TEX root = main.tex' + [Environment]::NewLine + $tex), (New-Object Text.UTF8Encoding($false)))
+[IO.File]::WriteAllText($texPath, ('% !TEX root = ' + $MainFile + [Environment]::NewLine + $tex), (New-Object Text.UTF8Encoding($false)))

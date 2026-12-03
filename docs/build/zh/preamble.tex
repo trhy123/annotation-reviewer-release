@@ -2,22 +2,19 @@
 \usepackage[left=15mm,right=15mm,top=16mm,bottom=17mm,headheight=13pt,headsep=5mm,footskip=8mm]{geometry}
 \usepackage{fontspec,setspace}
 \usepackage[table]{xcolor}
-\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
-\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\setmainfont{texgyretermes}[
+  Path=fonts/,Extension=.otf,
+  UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[
+  Path=fonts/,Extension=.otf,
+  UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
 \setmonofont{JetBrainsMono-Light.ttf}[Path=fonts/,Scale=1,BoldFont=JetBrainsMono-Regular.ttf,ItalicFont=JetBrainsMono-LightItalic.ttf,BoldItalicFont=JetBrainsMono-Italic.ttf,RawFeature={-calt}]
-\IfFontExistsTF{SimSun}{
-  \setCJKmainfont{SimSun}[BoldFont=SimHei,ItalicFont=KaiTi]
-  \newCJKfontfamily\tableheaderfont{SimSun}[AutoFakeBold=2]
-}{
-  \setCJKmainfont{Noto Serif CJK SC}[BoldFont=Noto Sans CJK SC,ItalicFont=Noto Serif CJK SC,ItalicFeatures={FakeSlant=0.2}]
-  \newCJKfontfamily\tableheaderfont{Noto Serif CJK SC}[AutoFakeBold=2]
-}
-\IfFontExistsTF{STZhongsong}{
-  \newCJKfontfamily\headingfont{STZhongsong}[AutoFakeBold=2]
-}{
-  \newCJKfontfamily\headingfont{Noto Serif CJK SC}[AutoFakeBold=2]
-}
-\IfFontExistsTF{Segoe UI Symbol}{\newfontfamily\symbolfont{Segoe UI Symbol}}{\newfontfamily\symbolfont{DejaVu Sans}}
+\setCJKmainfont{NotoSerifSC-Regular.otf}[
+  Path=fonts/,BoldFont=NotoSansSC-Bold.otf,
+  ItalicFont=NotoSerifSC-Regular.otf,ItalicFeatures={FakeSlant=0.2}]
+\newCJKfontfamily\tableheaderfont{NotoSerifSC-Regular.otf}[Path=fonts/,AutoFakeBold=2]
+\newCJKfontfamily\headingfont{NotoSerifSC-Regular.otf}[Path=fonts/,AutoFakeBold=2]
+\newfontfamily\symbolfont{DejaVuSans.ttf}[Path=fonts/]
 % 光学基线校准；保留字号和字宽。设为 0em 可还原。
 \newcommand{\CJKBaselineRaise}{0.05em}
 \renewcommand{\CJKsymbol}[1]{\raise\CJKBaselineRaise\hbox{#1}}
@@ -103,5 +100,5 @@
 \widowpenalty=10000
 \clubpenalty=10000
 \raggedbottom
-\input{build-info.tex}
+\input{\jobname_info.tex}
 \IfFileExists{tweaks.tex}{\input{tweaks.tex}}{}

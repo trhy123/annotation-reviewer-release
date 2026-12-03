@@ -39,6 +39,13 @@ def prose_lines(text):
             yield line, fence is None
 
 
+def replace_output(source, destination):
+    try:
+        source.replace(destination)
+    except PermissionError as exc:
+        raise OSError(f"Cannot replace {destination}. Close it if open and check write permissions.") from exc
+
+
 def merge_manual(docs, output):
     docs, output = Path(docs).resolve(), Path(output).resolve()
     if not docs.is_dir():
@@ -154,51 +161,73 @@ def merge_manual(docs, output):
     for source, dest in assets.items():
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, dest)
-    output.write_text(result, encoding='utf-8')
+    with tempfile.TemporaryDirectory(prefix='.manual-', dir=output.parent) as folder:
+        staged = Path(folder) / output.name
+        staged.write_text(result, encoding='utf-8')
+        replace_output(staged, output)
     return len(files), len(assets)
 
 
-def build_pdfs(output, engine=None):
+def manual_stem(today, language):
+    return f"AnnotationReviewer_UserDocumentation_{today:%Y%m%d}_{language}"
+
+
+def build_pdfs(output, today, engine=None):
     output = Path(output).resolve()
     pandoc = shutil.which("pandoc")
     pwsh = shutil.which("pwsh") or shutil.which("powershell")
-    tex = engine or shutil.which("xelatex") or shutil.which("tectonic")
-    if not pandoc or not pwsh or not tex:
-        raise ValueError("PDF builds need Pandoc, PowerShell, and XeLaTeX or Tectonic.")
-    # Conversion and TeX intermediates stay outside the source tree.
-    with tempfile.TemporaryDirectory(prefix="ar-manual-") as folder:
+    if engine:
+        tex = shutil.which(engine)
+        if not tex and Path(engine).is_file():
+            tex = str(Path(engine).resolve())
+        if not tex:
+            raise ValueError(f"TeX compiler specified with --engine was not found: {engine}")
+    else:
+        tex = shutil.which("xelatex") or shutil.which("tectonic")
+        portable_tex = TEMPLATE / ".tools" / "tectonic.exe"
+        if not tex and os.name == "nt" and portable_tex.is_file():
+            tex = str(portable_tex)
+    missing = [name for name, path in (("Pandoc", pandoc), ("PowerShell", pwsh), ("XeLaTeX or Tectonic", tex)) if not path]
+    if missing:
+        raise ValueError("PDF build dependencies not found: " + ", ".join(missing) + ".")
+    output.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=f"AnnotationReviewer_UserDocumentation_{today:%Y%m%d}_", dir=output) as folder:
         work = Path(folder)
-        today = date.today()
         pdfs = {}
         for language in ("en", "zh"):
-            layout = work / language
+            stem = manual_stem(today, language)
+            layout = work / stem
             shutil.copytree(TEMPLATE / language, layout)
+            main = layout / f"{stem}.tex"
+            (layout / "main.tex").rename(main)
+            markdown = layout / f"{stem}.md"
+            content = layout / f"{stem}_content.tex"
             shutil.copytree(TEMPLATE / "fonts", layout / "fonts")
             for name in ("format-tables.ps1", "toc-style.tex", "tweaks.tex"):
                 shutil.copyfile(TEMPLATE / name, layout / name)
-            merge_manual(ROOT / "docs" / language, layout / "manual.md")
+            merge_manual(ROOT / "docs" / language, markdown)
             date_text = today.isoformat() if language == "en" else f"{today.year}年{today.month}月{today.day}日"
-            (layout / "build-info.tex").write_text(
+            (layout / f"{stem}_info.tex").write_text(
                 rf"\newcommand{{\ManualDate}}{{{date_text}}}" + "\n", encoding="utf-8")
             print(f"Building {language} PDF", flush=True)
-            subprocess.run([pandoc, "manual.md", "--from=gfm+tex_math_dollars", "--to=latex",
+            subprocess.run([pandoc, markdown.name, "--from=gfm+tex_math_dollars", "--to=latex",
                             "--top-level-division=chapter", "--lua-filter=layout.lua",
-                            "--no-highlight", "--wrap=none", "--output=content.tex"],
+                            "--no-highlight", "--wrap=none", "--output", content.name],
                            cwd=layout, check=True)
-            subprocess.run([pwsh, "-NoProfile", "-File", "format-tables.ps1"], cwd=layout, check=True)
+            subprocess.run([pwsh, "-NoProfile", "-File", "format-tables.ps1", content.name, main.name],
+                           cwd=layout, check=True)
             if "tectonic" in Path(tex).stem.lower():
-                subprocess.run([tex, "main.tex"], cwd=layout, check=True)
+                subprocess.run([tex, main.name], cwd=layout, check=True)
             else:
                 for _ in range(3):
-                    subprocess.run([tex, "-interaction=nonstopmode", "-halt-on-error", "main.tex"],
+                    subprocess.run([tex, "-interaction=nonstopmode", "-halt-on-error", main.name],
                                    cwd=layout, check=True)
-            language_name = "English" if language == "en" else "Chinese"
-            filename = f"Annotation.Reviewer.User.Documentation.{language_name}.version.{today:%Y%m%d}.pdf"
-            pdfs[filename] = layout / "main.pdf"
-        output.mkdir(parents=True, exist_ok=True)
-        for name, source in pdfs.items():
-            shutil.copyfile(source, output / name)
-            print(output / name)
+            pdf = main.with_suffix(".pdf")
+            pdfs[language] = pdf
+        for source in pdfs.values():
+            destination = output / source.name
+            replace_output(source, destination)
+            print(destination)
 
 
 def main():
@@ -206,13 +235,21 @@ def main():
     parser.add_argument('--docs', type=Path, help='Folder containing numbered Markdown chapters; prompts when omitted.')
     parser.add_argument('--output', type=Path, help='Destination Markdown file; prompts when omitted, with a suggested default.')
     parser.add_argument('--pdf-dir', type=Path, help='Build both manual PDFs in this directory.')
+    parser.add_argument('--md-dir', type=Path, help='Keep both merged Markdown manuals in this directory.')
     parser.add_argument('--engine', help='Optional path to xelatex or tectonic.')
     args = parser.parse_args()
-    if args.pdf_dir is not None and (args.docs is not None or args.output is not None):
-        parser.error('--pdf-dir cannot be combined with --docs or --output')
+    if (args.pdf_dir or args.md_dir) and (args.docs or args.output):
+        parser.error('--pdf-dir and --md-dir cannot be combined with --docs or --output')
+    today = date.today()
     try:
-        if args.pdf_dir is not None:
-            build_pdfs(args.pdf_dir, args.engine)
+        if args.md_dir:
+            for language in ("en", "zh"):
+                output = args.md_dir / f"{manual_stem(today, language)}.md"
+                merge_manual(ROOT / "docs" / language, output)
+                print(output.resolve())
+        if args.pdf_dir:
+            build_pdfs(args.pdf_dir, today, args.engine)
+        if args.pdf_dir or args.md_dir:
             return
         docs = args.docs
         if docs is None:
@@ -224,7 +261,8 @@ def main():
             raise ValueError(f'Document folder not found: {docs}')
         output = args.output
         if output is None:
-            default = docs/'AnnotationReviewer_User_Manual.md'
+            language = 'zh' if docs.name.casefold() == 'zh' else 'en'
+            default = docs / f'{manual_stem(today, language)}.md'
             answer = input(f'Output Markdown file [{default}]: ').strip().strip('"')
             output = Path(answer).expanduser() if answer else default
         count, assets = merge_manual(docs, output)
