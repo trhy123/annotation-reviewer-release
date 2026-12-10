@@ -6,7 +6,7 @@ Annotation Reviewer trial downloads and documentation.
 
 Choose a release and platform in Releases. Offline manual PDFs are attached to releases when available.
 Verify platform archives with SHA256SUMS.txt from the same release. Download every part of a split archive and follow its reassembly instructions.
-Version tags retain the matching documentation. GitHub's automatically generated Source code archives contain only this repository's documentation.
+Version tags retain the matching documentation and public analysis example. Releases that include the standalone analysis project link to its example ZIP and backend wheel. See the [analysis example](examples/analysis_example/README.md) for synthetic inputs and installation.
 
 This repository distributes trial builds and documentation; the application source repository is not yet public.
 

@@ -114,6 +114,12 @@ TF32 controls the precision/speed tradeoff for supported CUDA mathematics; Trail
 
 Alpha/color bucket controls gradient quantization steps: 1 retains finer granularity, while larger values reduce subdivisions but can produce more visible banding. Compare visual differences and actual timing when choosing values, rather than observing GPU utilization alone.
 
+### 14.3.5 Grid and scale HUD in preview and export
+
+Open **Display → Metric grid** to control coverage, spacing and style. **Entire canvas** extends a 2D grid along the valid projection branch. The ruler evidence and measurement region determine scientific coverage. [Scale operations](09_Scale_Operations.md#97-measurement-area-and-grid-coverage)
+
+The scale HUD samples visible video content and stays at its configured corner. Zoom and pan can change the sampled local scale. A crop uses the exported viewport and its content. Preview the first, middle and last frames, then export a short full-frame and cropped clip with the selected renderer to check the grid and scale legend.
+
 ## 14.4 Tracking throughput settings
 
 Decode ahead in Weights overlaps decoding of the next image with matching of the current image; Match workers matches independent templates in parallel. Prediction, result acceptance, and Evolution still advance in frame order. Multi-channel candidates, larger Budget values, and HSV histogram in Advanced increase per-frame matching work; compare accuracy and time separately. Guard template updates controls learning conditions without making video frames independently parallel.

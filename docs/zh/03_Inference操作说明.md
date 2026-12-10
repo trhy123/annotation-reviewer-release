@@ -91,7 +91,7 @@ Inference 中的 **Conf floor** 是保留候选框的低阈值；**Conf main** �
 
 ## 3.6 类别、模型映射与 IDs 分组
 
-类别配置在程序启动时读取，也可在 Display → Others → Classes 中 Edit、Add / Remove 后 Apply，立即保存并更新类别控件。直接修改 settings.ini 后重新启动程序。已保存项目中的类别不会因配置变化自动改写。打开 CSV／SQLite 时会比较文件类别，并询问是否补充当前缺少的类别。详见 [类别与界面语言](14_设置与性能说明.md#1451-类别与界面语言)。
+类别配置在程序启动时读取，也可在 Display → Others → Classes 中 Edit、Add / Remove 后 Apply，立即保存并更新类别控件。直接修改 settings.ini 后重新启动程序。已保存项目中的类别不会因配置变化自动改写。打开 CSV／SQLite 时会比较文件类别，并询问是否补充当前缺少的类别。详见 [类别与界面语言](14_设置与性能说明.md#1451-类别语言与界面)。
 
 ```ini
 [classes]

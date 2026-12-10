@@ -33,8 +33,8 @@ This manual describes the inputs, operating procedures, practical effects, algor
 2. If a model task is required, complete Inference, test postprocessing with a fixed raw input, and then explicitly load the results.
 3. Use data tables, timeline strips, and trails to locate problematic segments; distinguish identity errors from position errors first.
 4. Correct errors with Edit, Trajectory, Match, or Tracking. Inspect the preview before confirming and committing.
-5. Complete Camera stabilization and Scale calibration as needed, and check their relationship to original image coordinates.
-6. Record Markers, Events, subject identities, and verification status.
+5. For a moving camera, establish the reference with [Camera, Chapter 10](10_Camera_Operations.md), then calibrate lengths/angles using [Scale, Chapter 9](09_Scale_Operations.md). A fixed camera can use Scale directly.
+6. Set the single Origin, Hive and other reference markers, events and verification using [Markers and Events, Chapter 11](11_Markers_and_Events_Operations.md). Check geometry alignment.
 7. Check History, transitions at segment boundaries, and source fields, and save the results; reopen the file for spot checks.
 8. Treat annotated video as a separate output. Verify display and encoding with a short clip before exporting the full video.
 9. For analysis, verify timing, coordinates, identity, and missing observations in the saved annotations before computing and summarizing metrics. See the [Output Data Analysis Guide](16_Output_Data_Analysis_Guide.md).

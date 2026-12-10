@@ -102,7 +102,7 @@ Open Boutlist → select a record → verify actual paths in File → check Mark
 
 1. Modify and confirm the relevant information in Markers or Match.
 2. Run Sync to, or inspect differences when prompted to write back.
-3. Confirm the displayed target row and actual column names.
+3. In **Update Boutlist?**, scroll through the CSV path, row and changed columns. Choose **Update** or **Cancel**.
 4. Reread the row afterward to verify it.
 
 Sync from imports table contents into the corresponding metadata again. If the current session contains more accurate new values, decide whether replacement is appropriate first. Canceling write-back does not undo results already saved to annotation SQLite.
@@ -117,6 +117,8 @@ Read conflicts, Sync from, and Sync to share numeric comparison rules: ordinary 
 
 When Boutlist configures and supplies a valid complete `scale_calibration`, it can be compared with the full annotation calibration; choose a source only for actual differences, with the annotation retained by default. For a fixed single-value scale only, selecting a new ratio updates both the ratio and its corresponding single-value calibration.
 
+For Scale, open **Display → Boutlist fields**. Enable **Sync** for `scale_px_per_cm` to publish the summary. Enable `scale_calibration` separately only when the CSV should store the complete ruler and model. The SQLite project keeps the complete geometry.
+
 ### 13.5.3 Window and Current Row Location
 
 Select bout is an independent nonmodal window, selectable from the taskbar, with standard minimize, maximize, and close buttons. Keep the table open while playing, seeking, and checking annotations in the main window.
@@ -128,6 +130,8 @@ Pressing Open Boutlist again activates the existing window; when the current bou
 The bottom buttons, from left to right, are Edit, ↶, ↷, Browse, and Open. Select a row and double-click or press Open to switch to the main window and open its bout. If the selected bout is already open, this only switches to the main window without reloading files. Outside editing mode, double-clicking a cell also opens its row.
 
 After the Boutlist is first opened, file changes are monitored throughout the current application run; closing or hiding Select bout does not stop monitoring, and change colors persist when reopened. Cells synchronized from the main window use the system accent color; cells modified externally use a reddish-brown color. Refresh relocates the open bout by source row identity, retaining selection and highlighting; file sorting or changes to other rows do not change that identity. If the identity can no longer be determined uniquely, the application does not guess another row. External refresh is deferred during cell editing to avoid overwriting uncommitted input.
+
+Opening a different annotation file from **File** detaches the last open row from the project. To use that row again, select it in **Select bout** and click **Open**. Automatic row matching uses the annotation path.
 
 ### 13.5.4 Cell Editing Procedure
 

@@ -13,12 +13,13 @@ def calculate_kinematics(df, *, coordinate_columns=("x", "y")):
         g = g.sort_values("frame", kind="stable")
         xy, t, valid = point_values(g, coordinate_columns)
         dt = np.diff(t)
-        ok = valid[:-1] & valid[1:] & (dt > 0) & (np.diff(g["frame"].to_numpy(float)) == 1)
+        spatial = valid[:-1] & valid[1:] & (np.diff(g["frame"].to_numpy(float)) == 1)
+        timed = spatial & np.isfinite(dt) & (dt > 0)
         ds = np.linalg.norm(np.diff(xy, axis=0), axis=1)
-        speed = np.divide(ds, dt, out=np.full_like(ds, np.nan), where=ok)
-        out.loc[g.index[1:][ok], ["step_dt_s", "step_distance", "speed"]] = np.column_stack(
-            (dt[ok], ds[ok], speed[ok]))
-        acc_ok = ok[1:] & ok[:-1]
+        speed = np.divide(ds, dt, out=np.full_like(ds, np.nan), where=timed)
+        out.loc[g.index[1:][spatial], "step_distance"] = ds[spatial]
+        out.loc[g.index[1:][timed], ["step_dt_s", "speed"]] = np.column_stack((dt[timed], speed[timed]))
+        acc_ok = timed[1:] & timed[:-1]
         out.loc[g.index[2:][acc_ok], "acceleration"] = np.diff(speed)[acc_ok] / (
             (dt[1:][acc_ok] + dt[:-1][acc_ok]) / 2)
     return out
@@ -35,7 +36,8 @@ def classify_stationary(df, *, radius, min_duration_s, columns=("x", "y"), max_u
     for _, g in segment_groups(out):
         g = g.sort_values("frame", kind="stable")
         xy, t, valid = point_values(g, columns)
-        if not valid.all() or (np.diff(t) <= 0).any() or t[-1] - t[0] < min_duration_s - 1e-12:
+        if (not valid.all() or not np.isfinite(t).all() or (np.diff(t) <= 0).any()
+                or t[-1] - t[0] < min_duration_s - 1e-12):
             continue
         state = np.full(len(g), "movement", dtype=object)
         state[0] = "unknown"
@@ -67,6 +69,7 @@ def summarize_bouts(df):
         df = calculate_kinematics(df)
     records = []
     keys = track_keys(df)
+    time_column = 'analysis_time_s' if 'analysis_time_s' in df else 'time_s'
     for _, g in segment_groups(df):
         g = g.sort_values("frame", kind="stable")
         state = g["motion_state"]
@@ -78,8 +81,8 @@ def summarize_bouts(df):
                 **{key: head[key] for key in keys},
                 "segment_id": head["segment_id"],
                 "state": head["motion_state"],
-                "start_time_s": float(head["time_s"] - head["step_dt_s"]),
-                "end_time_s": float(part["time_s"].iloc[-1]),
+                "start_time_s": float(head[time_column] - head["step_dt_s"]),
+                "end_time_s": float(part[time_column].iloc[-1]),
                 "duration_s": float(part["step_dt_s"].sum()),
                 "distance": float(part["step_distance"].sum(min_count=1)),
                 "left_censored": part.index[0] == g.index[1],

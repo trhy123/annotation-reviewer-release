@@ -91,7 +91,7 @@ Conf main can be adjusted directly for replay. Lowering Conf floor can only use 
 
 ## 3.6 Classes, Model Mapping, and IDs Groups
 
-Class configuration is read at application startup. It can also be changed through Edit and Add / Remove in Display → Others → Classes, followed by Apply to save immediately and update class controls. Restart after editing settings.ini directly. Classes in saved projects are not automatically rewritten by configuration changes. Opening CSV / SQLite compares file classes and asks whether to add classes currently missing. See [Classes and Interface Language](14_Settings_and_Performance.md#1451-classes-and-interface-language).
+Class configuration is read at application startup. It can also be changed through Edit and Add / Remove in Display → Others → Classes, followed by Apply to save immediately and update class controls. Restart after editing settings.ini directly. Classes in saved projects are not automatically rewritten by configuration changes. Opening CSV / SQLite compares file classes and asks whether to add classes currently missing. See [Classes and Interface Language](14_Settings_and_Performance.md#1451-classes-language-and-interface).
 
 ```ini
 [classes]

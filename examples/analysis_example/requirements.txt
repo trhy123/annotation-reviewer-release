@@ -1,5 +1,6 @@
-numpy>=1.26
-pandas>=2.0
-scipy>=1.11
-pytest>=7.4
+# Install the release's standalone backend from ./backend as documented in README.md.
+numpy>=1.26,<3
+pandas>=2.2,<4
+scipy>=1.11,<2
+pytest>=7.4,<10
 threadpoolctl>=3.1

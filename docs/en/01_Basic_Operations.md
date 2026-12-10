@@ -304,9 +304,9 @@ Finish in Tracking, Apply in Trajectory, and Apply in Scale commit the current o
 
 1. Complete the current edit: use Finish/Cancel in Tracking, Apply/Discard in Trajectory, and Apply or cancel in Scale; end Continuous editing.
 2. Check keyframes, both trajectory ends, identity transitions, and metadata.
-3. Click Save (Ctrl + S) to write back to the current SQLite file, retaining its filename without appending a date and time. When formally saving an old CSV for the first time, select a SQLite destination; the default filename contains no date and time.
-4. Use Save as (Ctrl + Shift + S) to retain an intermediate version or export a legacy format. The default filename has a `YYYYMMDD_HHMMSS` suffix. Choose SQLite result or Legacy CSV. In Display → Others → Save, enable `Target only` to save final annotations within the analysis intervals defined in Markers. With the option cleared, both save commands include all working annotations. This option is independent of the save verification switch.
-5. When save verification is enabled, record the actual verification status of each item in the window; only questions enabled in Display → Boutlist fields are shown. Incomplete items may remain unchecked; do not falsely claim verification merely to save. After Confirm, wait for the background success message; Back cancels saving. CSV is provided only for compatibility export; see 1.5.5.
+3. For a full-project save, click **Save** (Ctrl + S) to write back to the current SQLite file using its existing filename. When formally saving an old CSV for the first time, select a SQLite destination; the default filename contains no date and time.
+4. Use Save as (Ctrl + Shift + S) to retain an intermediate version or export a legacy format. The default filename has a `YYYYMMDD_HHMMSS` suffix. Choose SQLite result, Legacy CSV or Registered metric CSV. In Display → Others → Save, enable `Target only` to save final annotations within the analysis intervals defined in Markers. Either save command asks for a separate destination with this option enabled. A segment copy leaves the active project and its Boutlist entry in place. Clear the option to save the complete working annotations. This option is independent of the save verification switch.
+5. When save verification is enabled, record the actual verification status of each item in the window; only questions enabled in Display → Boutlist fields are shown. Incomplete items may remain unchecked; do not falsely claim verification merely to save. After Confirm, wait for the background success message; Back cancels saving. See 1.5.6 for legacy CSV interchange and Chapter 16 for registered CSV analysis.
 6. If prompted to write back to Boutlist, check the record and fields before choosing; this is separate from writing the annotation SQLite file.
 7. Reopen the output and spot-check keyframes and metadata.
 
@@ -314,9 +314,9 @@ Finish in Tracking, Apply in Trajectory, and Apply in Scale commit the current o
 
 A full save outputs working annotations and their metadata. Output limited to Start–End includes both endpoints and preserves original video frame numbers; for example, output for 1000–1200 still starts at frame=1000. Working data outside the range is not removed from the session as a result.
 
-With segment output selected, Save synchronizes the current result database's final annotations to the specified range; Save as outputs the segment to a separate file without overwriting the current full database. Original raw detections and provenance history retain the original source coverage, so the maximum frame number in raw tables or history cannot be used to determine the final annotation output range. After reopening, `reviewed_detections` contains only annotations within this save range, while the video itself can still be sought outside the range.
+With **Target only** selected, both **Save** and **Save as** ask for a separate SQLite file for segment output. The active project, unsaved edits and Boutlist link stay in place. Reopen the copy and check `reviewed_detections` for the saved range. Any included raw detections and audit history can cover frames outside that range.
 
-**Example:** With Start=1, End=112, and a 248-frame video, selecting this option and clicking Save retains only frame=1–112 in the current database's final annotations; annotations for frames 113–248 remain in the current in-memory session. Unchecking the option and saving again before closing saves the complete current in-memory working table. After reopening the segment database, unchecking the option cannot restore unloaded annotations outside the range. Original detections and row-level save history provide provenance and are not automatically injected into working annotations.
+For a 248-frame video with frames 1–112 marked as the target, enable Target only and click Save. Choose a new file. Its working annotations cover frames 1–112. To save all edits in the original project, return to it, clear Target only and click Save.
 
 The data-area table is a viewing and selection interface. Save / Save as saves the current working annotations rather than exporting the currently highlighted table cells. The working table and original raw data are saved in separate tables; raw rows are not mixed into working annotations. A loaded project or the inference cache for the same current video is included in the SQLite annotation file at save time; explicitly Load result in Inference first when postprocessed results are required.
 
@@ -366,7 +366,7 @@ Deleting a recovery snapshot deletes only the selected snapshot. Directory clean
 
 All three modes retain the current in-memory Undo/Redo stack and follow the existing Raw choice. With **Target only**, the unchecked and partly checked states save the segment with logs and audits. CSV always uses compact export. Compact SQLite saving reclaims unused space in the selected database. Save the two defaults to settings.ini using the Others scope in Display.
 
-Legacy CSV can be opened, appended, or used to replace a source. After importing, save as `.sqlite` to complete conversion; the original CSV is retained. To retain both a full database and a segment, use Save as to output a separate database; segments always retain original frame numbers.
+Legacy CSV can be opened, appended, or used to replace a source. After importing, save as `.sqlite` to complete conversion; the original CSV is retained. Both Save and Save as can create a separate segment database. Segments retain their original frame numbers.
 
 ### 1.5.6 Legacy CSV Compatibility Export
 
@@ -388,18 +388,22 @@ CSV is a compact interchange format for results. Use SQLite to keep raw detectio
 | Encoder | Video encoder, such as libx264 or an available hardware encoder |
 | Preset | Speed versus compression-efficiency tradeoff for the selected encoder |
 | Quality | Quality parameter for the selected encoder; not detection confidence, and values should not be compared directly across encoders |
+| Video timing | Source timing preserves decoded-picture timing; Constant frame rate (CFR) produces a uniform rate |
+| Speed / Output FPS | Playback speed and output picture rate; see §1.6.3 |
+| Output scan | Progressive (default) or Keep source fields |
+| Keep source audio | Synchronized with Display → Decoder → Sound |
 | Render workers | CPU worker parallelism for exporting Overlay, not inference parallelism for Inference |
 
 ### 1.6.2 Export Procedure and Checks
 
-Export reads Speed from the main window when the job starts. It keeps every selected frame in order and uses the timestamps of the chosen ranges to calculate a constant output frame rate. At Speed 2, the output lasts half as long as the selected source footage.
+See §1.6.3 for timing and speed; source timing is not a constant-frame-rate conversion.
 
 With an annotation file alone, Export uses a black background and draws the selected boxes, trails, and HUD. It uses the stored resolution or the annotation canvas size, with the stored frame rate or 25 fps as the basis for Speed. Frame ranges and cropping are available.
 
 1. Save working annotations and configure the boxes, IDs, trail, Axis, Scale/grid, and Camera compensation to display.
 2. Click Export in File, then confirm the time range, image region, and encoding parameters in the nonmodal Export settings window; Settings can also be used to adjust them separately. This window does not lock the main interface or actively take focus when displayed; click an input field to edit normally.
 3. For cropping, click Select area and drag on the image to create a selection; drag edge or corner handles to resize, or drag inside the selection to move it. Click Select area again to finish. The File page shows a selection preview, and a red band below the progress bar marks the export time range. After confirming Export, select an output file and view completion or failure information in the separate progress window.
-4. Check output resolution, frame order, colors, trail direction, text, and the compensated canvas.
+4. Check output resolution, source-picture identity, PTS, duration, field order, audio, colors, trail direction, text and compensated canvas.
 5. Export the complete range only after confirmation.
 
 The time range and image selection belong only to the current video session and are not written to settings.ini. Closing Export settings or pressing Cancel retains the entered range without starting export; reopening restores the current input. While the File page is in the foreground, the image selection mask and red range band below the progress bar remain visible; switching videos clears the range. Video export follows Display's Overlay renderer: Qt raster uses Qt drawing without creating an OpenGL context, while OpenGL uses retained rendering. Annotation elements use the current display settings in Display; cropping occurs after canvas composition, and the HUD is rearranged within the final image. YUV 4:2:0 encoding requires even dimensions; an odd width or height is padded by one pixel on the right or bottom.
@@ -407,6 +411,20 @@ The time range and image selection belong only to the current video session and 
 Canceling export does not undo annotation edits, but intermediate output from a canceled export must not be treated as a successful file. The video encoder and Overlay rendering backend operate separately: using a hardware encoder does not imply that boxes and trajectories are rendered by the GPU.
 
 An export configured for NVENC tests hardware encoding before rendering. Windows tries D3D11 upload first. If NVENC cannot start, the export uses libx264 and the progress window shows the fallback.
+
+### 1.6.3 Timeline, speed, FPS and scan mode
+
+**Choose the purpose first:** select Source timing to retain the original rhythm; select Constant frame rate (CFR) only when a uniform output picture rate is required. Speed takes priority over FPS.
+
+- Source timing keeps the selected decoded pictures and their corresponding annotations. Within a range, the output PTS interval is the source interval divided by Speed, retaining VFR variations. Unselected gaps are omitted between ranges. Output FPS is a read-only reference derived from input picture rate and speed, not a requirement that each VFR segment have that rate.
+- Speed is synchronized with the main-window Speed. In CFR mode, changing Output FPS before setting Speed in the export dialog changes the speed. After explicitly setting Speed, reducing FPS drops whole source pictures and their annotations without changing speed. Configurations requiring interpolation are unsupported; duplicating annotations at new intermediate times is not valid interpolation.
+- Keep source audio is synchronized with Display → Decoder → Sound. An existing audio stream follows the selected intervals and speed; no audio is invented. An annotation-only session cannot use true Source timing or preserve source fields/audio.
+
+**50i does not mean 50 complete progressive pictures/s.** It has 50 interlaced fields per second, ordinarily 25 decoded pictures/s; 50p has 50 complete progressive pictures/s. Check the decoded picture rate on File, e.g. 25 fps (50i), not a nominal field rate in the container. Progressive (default) preserves the first field and reconstructs missing lines, producing one progressive picture for each decoded source picture with the same annotation ID. For a 25-picture/s 50i source, 1× produces 25p and 2× produces 50p (the same source samples played twice as fast, not interpolation or recovery of the second field).
+
+Keep source fields requires compatible field order, encoder and crop. Current constraints include libx264, no expanded canvas, even crop top and crop height divisible by four. For an interlaced source identified in File → Video, Export settings checks these options before starting the job. Choose Progressive or adjust the encoder and crop if the check fails. The exporter checks the actual field order in the selected ranges.
+
+**Verify:** first export a short section with movement, keyframes and audio if available. Check source-picture IDs against boxes, tracks and manual points, and inspect output timestamps, duration and `.timing.json`. Check VFR intervals, not just average FPS; separately test audio synchronization, the last picture duration and joining disjoint ranges. Historical annotation-only timebases may be unreliable; see [Chapter 16](16_Output_Data_Analysis_Guide.md). Preview speed is not the scientific timebase.
 
 ## 1.7 Check Order for Common Problems
 

@@ -1,0 +1,33 @@
+{
+  "api_version": 1,
+  "files": {
+    "core/__init__.py": "7271e7b796b674f1d352171a2026b17e29554bb1db94f0929238a73c211e7352",
+    "core/annotation_geometry.py": "d53031383e1be1d6c3ffb1cc57c3fdf8b8885037bd8aad43765d071d8ce2f12e",
+    "core/camera_geometry.py": "844a07fd272f77f399c34431b5fed3aa3442cea24949319c4aa1ccfb6e7fce1a",
+    "core/camera_solution.py": "c685a949e4a58829b15eca2073adade275719028d22ab6969994b0dbfb3f7a02",
+    "core/markers.py": "150654f38d8b8f891342ae5bbf3f4bd8322d65f9928417dfe8a13f1921c06c21",
+    "core/metric_footprint.py": "6c1a8e82f57c37bffc22cd5640c43ce642e8437b79f56167487750e9efd6a0a3",
+    "core/migration_rows.py": "249c82cd4fa11ccb9881d4892b7cf18efadd8d65137a88c4510b2e2b8d5edb37",
+    "core/scale_binding.py": "3814d5cf9758dd5e8219f7795217dea5a7d095bd357e0ea7fbbe83fcb77ed40b",
+    "core/scale_calibration.py": "099e662264026810f1d03d2a226ac3c70652d2dde63d1b860d9a9971041c8fb6",
+    "media/__init__.py": "0ba3f565c1f57ee4f121801e7a6014f5bf4e7a12b6b66375515c149c8bde260d",
+    "media/analysis_clock.py": "a07e3051e18e8cd53e50a6160d6a1c1f2062e5897a45e6f4def0df782fdff211"
+  },
+  "layout": "installed_package",
+  "sha256": "8f85a30348c7c4c97a52bbfc31fbcdaa8d405f9f1fab6f611801278a894fd2dc",
+  "source_commit": "cb1174de2f69ead35424b05b844800de7398667c",
+  "source_files": {
+    "core/__init__.py": "7271e7b796b674f1d352171a2026b17e29554bb1db94f0929238a73c211e7352",
+    "core/annotation_geometry.py": "1399b6b5e99f14906a6e81a8516c999504d53ced6dd18b076839f77571233a4d",
+    "core/camera_geometry.py": "844a07fd272f77f399c34431b5fed3aa3442cea24949319c4aa1ccfb6e7fce1a",
+    "core/camera_solution.py": "4444a9b80469ca5ebbadc9d4e714538bd9347c9a1850b7fa40372aeb03c516e4",
+    "core/markers.py": "150654f38d8b8f891342ae5bbf3f4bd8322d65f9928417dfe8a13f1921c06c21",
+    "core/metric_footprint.py": "2b8b3a3fa80d2881285791cf4eae5684f1fbece477c82c1026f5d21c6b29e232",
+    "core/migration_rows.py": "0a85a3ae1b8b6e84f8559988ce5f808583eb9f6cdb1e5e9f69ce904bb4785c1e",
+    "core/scale_binding.py": "3814d5cf9758dd5e8219f7795217dea5a7d095bd357e0ea7fbbe83fcb77ed40b",
+    "core/scale_calibration.py": "099e662264026810f1d03d2a226ac3c70652d2dde63d1b860d9a9971041c8fb6",
+    "media/__init__.py": "0ba3f565c1f57ee4f121801e7a6014f5bf4e7a12b6b66375515c149c8bde260d",
+    "media/analysis_clock.py": "a07e3051e18e8cd53e50a6160d6a1c1f2062e5897a45e6f4def0df782fdff211"
+  },
+  "version": "1.0.0+gcb1174de2f69"
+}

@@ -1,130 +1,194 @@
-# 10 Camera Operations
+# 10 Camera Motion Compensation Operations
 
-[Return to the main index](00_Annotation_Reviewer_User_Manual.md)
+[Back to the manual index](00_Annotation_Reviewer_User_Manual.md)
 
-## 10.1 Purpose and Coordinates
+## 10.1 Purpose, coordinates and workflow
 
-Camera estimates relative background motion and maps the current image and its annotations to stabilized display coordinates using the same transformation. Fixed canvas enlarges that canvas to accommodate transformed images for continuous inspection of the background and targets.
+Camera registers the same static background locations across source pictures into a common reference space. It compensates translation, rotation, zoom and perspective changes of a plane. Scale then converts pixels to centimetres: Camera establishes correspondence, while Scale establishes physical size. See [Chapter 9](09_Scale_Operations.md). A stationary camera can leave Camera disabled. Strong parallax, moving backgrounds, different depths and rolling-shutter distortion may not share one valid planar transform.
 
-Object boxes remain stored in source-image pixels for each frame. Canvas display, picking, and editing are mapped back to those coordinates before writing data. Filled regions outside the source image contain no additional video content; their screen coordinates are not source-image coordinates.
+Object boxes and original Anchor observations remain in their source-picture pixels. Display and mouse edits use the canvas mapping to read/write those source coordinates; screen pixels are not directly analysis coordinates. The reference frame defines the common space. It need not be the first picture, and its identity transform does not mean that the camera is stationary throughout the video.
 
-Hive/Axis and Scale record their placement frames and follow the corresponding background through the Camera transformation: they move with the background in normal view and stay fixed relative to it in the expanded canvas. See [9.9 Coordinate Origin and 9.10 Camera Motion](09_Scale_Operations.md#99-metric-grid-and-coordinate-origin) for setup and checks.
+Recommended workflow: verify video/annotation picture identity → choose a clear reference keyframe → place/track static Anchors → review the model and measurement region → inspect intermediate and boundary pictures → choose the display canvas → review Scale and Origin → save final results and reopen a copy. Decide Scale and Camera upgrades independently; improving a ruler does not require changing the saved Camera registration policy.
 
-## 10.2 Manual Anchor Procedure
+## 10.2 Panel and manual keyframes
 
-1. Select clear, persistently visible features on a stationary background; avoid honeybees, hornets, reflections, and moving objects.
-2. Select the number of anchors and the active Anchor, use Add to create a keyframe at the reference frame, and position the corresponding background point.
-3. Move to a frame where the background has shifted and set the new position of the same physical feature.
-4. Enable Enable and inspect the HUD, Anchor markers, and table; play through the intervals between keyframes.
-5. Use Lock to protect anchors when needed; Delete removes the selected keyframe, and Clear removes all keyframes. Check and confirm before proceeding.
+### 10.2.1 Controls
 
-A single valid anchor primarily constrains translation; more independent, well-distributed anchors can constrain richer transformations. Clustered, nearly collinear, or incorrectly tracked anchors make rotation/scale estimation unreliable. The HUD shows states before, between, and after keyframes; check that interpolation and boundary continuation match actual conditions.
+Open **Camera** on the command tab bar. Names below are the English UI labels.
 
-Estimate uses the existing facilities to estimate motion. Verify its results against fixed background features; a target appearing stationary after compensation does not necessarily establish camera stabilization, as a moving object may have been selected as an anchor.
+| Control | Actual purpose |
+|---|---|
+| Enable | Enable compensation; turning it off preserves Anchors and uses uncompensated source pictures, unlike Clear |
+| Anchor | Tri-state marker visibility; does not add, remove or validate evidence |
+| HUD / HUD scale | Camera information display; HUD scale adjusts motion-arrow length, not font size; HUD corresponds to Display → HUD → Camera |
+| Set anchor | Select a named slot; blank deselects; remaining slots retain their names after another is deleted |
+| Lock | Deselect and lock canvas Anchor editing; selecting a slot unlocks; not a permanent lock on all table/automatic operations |
+| Add | Add the current keyframe, possibly initialized from interpolated positions that still require visual verification |
+| Delete | Act on the selected observation, keyframe column, Anchor row or displacement |
+| Clear | Clear the entire set of Camera motion evidence |
+| Number of anchors | Enable the first 1–8 slots; observations beyond this count remain stored and greyed out and can be re-enabled |
+| Model | Auto or maximum permitted complexity; see 10.4 |
+| Track | Track the currently selected individual background Anchor |
+| Estimate | Prefill keyframes from adjacent-image displacement |
+| Threshold | Displacement threshold in px for related motion indications, Estimate and redundant low-motion observation pruning; not Review's click uncertainty |
+| Review | Measurement region, click uncertainty, ROI disagreement and reference keyframe; hover for current-frame diagnostics |
 
-## 10.3 Automatic Camera Anchor Tracking
+Anchor states: checked displays picture Anchors and timeline `+` markers on all pages; partially checked (default) displays picture Anchors on all pages and `+` only on Camera; unchecked hides picture Anchors while retaining `+` on Camera. Picture Anchors also require Enable.
 
-### 10.3.1 Purpose and Prerequisites
+### 10.2.2 Establish a reference keyframe
 
-Camera Anchor tracking writes template recognition positions to the observation sequence of the selected Camera anchor for use by the existing camera motion model, image stabilization, and Fixed canvas. It does not generate an object Track ID or alter other individuals' annotations.
+1. Enable Camera, initially leave Model on Auto, and choose slots for features that can be identified consistently. One point can support a translation assumption; it cannot verify the absence of rotation or zoom.
+2. Seek to a clear picture showing the research region and fixed references. Select slot 1 in Set anchor and click a static feature, such as a corner or tick intersection. Drag the selected point or use arrow keys for adjustment. Avoid insects, reflections, shadows and moving objects.
+3. Use slots 2, 3, etc. for distinct features distributed across the same research plane. Cover the target activity and ruler region where possible; a cluster in one corner provides weak evidence for distant areas.
+4. Check the table and Geometry reference keyframe in Review. New reviewed Camera keeps an explicit common reference; subsequently adding earlier observations should not silently replace it.
+5. Add may initialize a keyframe from interpolation. Treat those positions as observations only after inspecting the actual picture. Repeatedly copying interpolated positions does not provide independent validation evidence.
 
-For camera motion estimation, choose a reliable feature on a stationary background as the template. Selecting a moving target introduces a target-following component into stabilization, so the compensation can no longer be interpreted as camera motion alone.
+### 10.2.3 Additional keys and connected Anchors
 
-### 10.3.2 Operating Procedure
+1. Seek to another picture and use each slot for the **same physical feature**. You may complete one slot across time or all visible slots at each keyframe.
+2. Leave an occluded observation empty. Do not substitute a similar feature. New/replacement Anchors need overlapping observations with existing Anchors to connect to the same reference space. Separate groups with no overlap do not independently establish their relative position.
+3. Sparse keys can work for smooth motion, but inspect intermediate pictures. Use denser genuine observations around rotation, zoom, shake and occlusion. An interpolated marker is not an independent observation at that frame.
+4. Check the beginning/end and each Anchor's entry/exit. Historical endpoint holding and reviewed validity rules differ; a visible historical grid does not establish direct boundary evidence.
 
-1. Select `Enable` on the Camera panel to enable Camera compensation.
-2. Select the Anchor slot to track and check its position in the current frame.
-3. Click `Track` to enter Tracking → Track Motion; the shared area displays `Target: Anchor N`.
-4. In the template selection state that opens, click a background feature, or resample using Add Template / Alt + Shift + left-click.
-5. If the existing Anchor position differs from the template center, inspect the automatically retained offset; correct it with Mark offset if necessary.
-6. Adjust the template region, search region, threshold, and direction, then click Run Auto.
-7. Inspect the original background feature, anchor position, and stabilized image together.
-8. For manual correction, click `Correct` at the top, then click the correct Anchor position; use Resume to continue afterward.
-9. Finish commits one Camera History change; Cancel restores the Camera state from before this session began.
-10. Save anchor data according to the Camera saving procedure.
+### 10.2.4 Table edits and deletion
 
-### 10.3.3 Differences from Object Tracking
+Columns are keyframes, labelled `Key n (frame) [observation count]`. Each Anchor has a position row and displacement row relative to the preceding keyframe. Click a cell/header to seek and centre; double-click coordinates/displacement to enter pixel `x, y`. V2 retains subpixel values; historical V1 retains integer semantics. Double-click a column header to change its frame only when the recorded observation actually belongs to the new frame, never to manufacture missing evidence.
 
-- Track one named anchor at a time. Observations from multiple anchors can contribute to the same compensation fit.
-- Identity is displayed as Anchor N; Class and Assist are not used as object detection parameters, and Assist is disabled.
-- Some Camera slot management controls are locked during an active session to prevent changes to the target slot structure.
-- Alt + left-click does not write object annotations; use Correct, or finish the Camera session before using object Tracking.
-- Switch to Camera to inspect and use native anchor interactions; changes to the current anchor are handled by the same Camera session.
-- Ctrl + Z/Y, Delete for the current point, and range deletion use session-local undo; deletion affects only observations for the corresponding frames in that slot.
-- Finish/Cancel use Camera History and state recovery, preserving other slots and unmodified frames.
-- Template matching still operates on the original video, preventing stabilized images from being reused as independent original observations.
+The wheel scrolls horizontally; Alt＋wheel scrolls vertically. Columns share their width.
 
-Camera observations are recorded as integer source-image pixels when merged into the existing anchor structure; object Tracking x/y values can retain floating-point precision. The two use different storage systems.
+| Selection before Delete | Effect |
+|---|---|
+| Position cell | Clear that slot's observation at that frame |
+| Entire column header | Delete the keyframe |
+| Anchor position-row header | Delete the slot across keyframes |
+| Displacement cells only | Set the selected displacement to zero, changing recorded positions rather than clearing observations |
 
-Camera compensation and Scale metric calibration are separate steps. Anchor tracking supplies observations for inter-frame registration; background templates do not automatically determine centimeter scale or real planar geometry.
+Clear removes all motion evidence. Use History Undo/Redo and keep the original file. Lock primarily prevents accidental canvas edits; it does not prohibit all table, estimation or deletion actions.
 
+## 10.3 Automatic support: Track and Estimate
 
-## 10.4 Saving and Modification Boundaries
+### 10.3.1 Track one background feature
 
-Camera keyframes and toggles are session metadata. Disabling Enable retains anchor data for later reuse rather than clearing it. Finish in an automatic Anchor session creates one Camera history operation; Cancel restores the pre-session state. Saving CSV retains supported Camera metadata and motion information; after reloading, verify compensation direction and the reference image.
+1. Enable Camera, open video, select an existing Anchor in a clear starting picture, and click Track. Tracking → Track Motion shows `Target: Anchor N`.
+2. Select a background template as in [Chapter 8](08_Tracking_Instructions.md). Check template/search regions and Mark offset. Template centre and Anchor position may differ, but the final offset point must identify the same static feature.
+3. Choose direction, search method and matching threshold; Run Auto. Matching uses original video, not already stabilized imagery treated as new raw evidence.
+4. Pause on a mismatch, choose Correct, click the correct Anchor and Resume. Use Add Template or Alt＋Shift＋left-click to resample a template. Alt＋left-click during Camera tracking does not write object annotations and is not a replacement for Correct.
+5. Finish commits this session as one Camera History edit; Cancel restores its starting state. Ctrl＋Z/Y and current/range deletion work within the session. Inspect this slot's keys and intermediate pictures, then repeat for other slots.
 
-## 10.5 Camera Parameters and Anchor Table
+Camera Track creates no object Track ID and changes no other individual annotations. Class and Assist are not object-detection parameters here; Assist is disabled. Some slot-management actions are locked during the session to keep its target stable. Other slots and untouched pictures are preserved. Finish still requires Save to write the file.
 
-| Control | Meaning |
-| --- | --- |
-| Enable | Applies camera compensation; disabling it does not clear existing keyframes |
-| Anchor | Checked shows anchor points and timeline `+` marks on all pages. Half checked (default) shows points on all pages and `+` only in Camera. Unchecked hides the points and keeps `+` in Camera. Image points require Enable. |
-| HUD / HUD scale | Enables camera information and adjusts its text size; uses the same toggle as Display → HUD → Camera |
-| Threshold | Source-pixel threshold for HUD movement, Estimate keyframe sampling, and robust fitting. Click to confirm cleanup of redundant low-movement anchor samples. Default is 1 px. |
-| Number of anchors | Enables the first specified number of anchors. The other anchors and observations are retained and dimmed. |
-| Set anchor | Selects an anchor by name. Deleting an anchor leaves the other names intact. |
-| Lock | Locks the corresponding anchor interaction state to prevent accidental changes |
-| Add / Delete / Clear | Adds a keyframe at the current frame, deletes the table selection, or clears all motion records. |
-| Estimate | Estimates camera displacement from video image changes; results still require inspection |
-| Track | Tracks the current background anchor using a template, with a preview before committing |
+### 10.3.2 Estimate whole-image translation
 
-The column header reads Key n (frame number) [observation count]. Clicking a cell or column header navigates to that frame and centers the column horizontally. Double-click a column header to change its frame number. The scroll wheel moves horizontally. Hold Alt to scroll vertically. Columns share a common width.
+Estimate uses adjacent-image correlation to estimate translation and prefill keys according to Threshold. It is useful for stable texture and predominantly translational motion, but large foreground motion can bias it. Check static background features. Multiple generated slots are not independently tracked physical points and do not establish rotation, zoom or perspective.
 
-Click an anchor name on the left to select the entire row. Delete removes all observations of that anchor. Select a column to delete a keyframe, or an individual anchor cell to remove the point from that keyframe.
+Clicking the Threshold label can confirm pruning low-motion observations. Preserve motion boundaries, slot handovers and independent validation points. Judge compensation by static background alignment and correct target annotations; a straighter target trail alone is not evidence of correct registration.
 
-Anchors can have different observed ranges. Each is interpolated within its own first and last observations. A blank keyframe cell means no observation of that anchor was recorded at that keyframe. Cleaning small movements retains each anchor's endpoints.
+## 10.4 Models, formulas and automatic review
 
-## 10.6 Models and Anchor Layout
+### 10.4.1 What each mode represents
 
-Choose the compensation mode independently of the number of anchors. Three suitable points can all contribute to a Translation, Similarity, or Affine fit.
+Let $q=(x,y)^T$ be common reference pixels and $p$ current source pixels. Forward Camera maps $p=T_f(q)$; analysis registration uses $q=T_f^{-1}(p)$. Counts below mean **different static Anchors connected to the common reference and observed at the same keyframe**, not the number of configured slots or historical points.
 
-| Mode | Minimum points | Effect |
-| --- | --- | --- |
-| Translation | 1 | Shifts the whole image using the mean displacement of the usable anchors. |
-| Similarity | 2 | Fits translation, rotation, and uniform scaling while preserving angles and aspect ratio. Use separated points. |
-| Affine | 3 | Also allows shear and unequal scaling along the axes while keeping parallel lines parallel. Use non-collinear points. |
-| Perspective | 4 | Fits a planar homography and can compensate for keystone distortion as the viewpoint changes. Use well-distributed points on the same plane and avoid three collinear points in a four-point fit. |
+| Choice | Formula and degrees of freedom | Theoretical minimum | Scope and limits |
+|---|---|---|---|
+| Off (Enable unchecked) | $p=q$; no fitting | None | Stationary camera or an explicit choice of source coordinates; preserves Anchors and does not claim motion has been removed |
+| Translation | $p=q+t$; 2 | 1 | Whole-image translation; one point cannot check rotation or zoom |
+| Similarity | $p=sR(\theta)q+t$; 4 | 2 separated points | Translation, rotation and uniform scale; preserves shape/angles, excludes shear |
+| Affine | $p=Aq+t$; 6 | 3 noncollinear points | Also unequal axial scale and shear; preserves parallelism; suitable for approximately affine view changes |
+| Perspective | $p=\pi(H[x,y,1]^T)$; 8 | 4 nondegenerate points, avoiding any three collinear | Perspective mapping of one plane; cannot remove depth-dependent parallax |
+| Auto | Compare the four motion families and choose a simpler supported model per keyframe | Depends on candidate | Changing motion complexity; does not always select maximum freedom |
 
-Auto selects a model based on the available points and their geometry. A specific mode falls back to a simpler fit for frames with too few points or a degenerate configuration. When a new anchor overlaps existing ones, its first position is mapped to their reference space. Review transitions between disjoint anchor spans, where the observations cannot determine the offset between spans.
+$R(\theta)$ is a rotation, $A$ an invertible $2\times2$ matrix, $H$ an invertible $3\times3$ matrix defined up to overall scale, and $\pi([u,v,w]^T)=(u/w,v/w)$. Camera Perspective and Scale Homography share a mathematical family, but Camera connects image pixels while Scale establishes physical plane coordinates. Their parameters are not interchangeable.
 
-Use fixed, well-spaced features in the same plane. Models with more degrees of freedom depend on more accurate and well-distributed observations. Inspect different parts of the frame when the video contains changes in depth, rolling shutter, or a moving background.
+**Model is a complexity cap.** Selecting Perspective may still resolve to Translation. A high-order label does not force unsupported pictures into that model; check the resolved status. In the new reviewed path, non-Translation models also require independent redundant Anchors: normally at least 3 for Similarity, 4 for Affine and 5 for Perspective, plus the checks below. The theoretical minimum only makes a solution possible.
 
-## 10.7 Fixed video and Fixed canvas
+When the actual model is below the manually selected cap, the selector adds a detail such as `Affine (Actual: Similarity)`. The saved choice remains Affine; displaying the actual model does not rewrite it. Reference frame, Unresolved and Off are also distinct states, rather than all being labelled as no camera motion.
 
-Choose a mode in Display → Camera canvas.
+### 10.4.2 Click error and fitting
 
-- **Fixed video** keeps the video in place in the viewer. Axes and grid follow the background and can extend into the visible area outside the picture.
-- **Fixed canvas** transforms each frame onto an expanded canvas that accommodates camera displacement. The background, axes, and grid stay fixed, with background fill outside the original picture.
+New review policy `roi-reviewed-auto-v4` allows small inconsistencies within declared click uncertainty; points need not lie exactly on one transform. Candidate comparison first favours more consistent observations, then compares RMS residual at equal support. The final solution refits the complete consistent set, correcting the old behaviour where a leave-one-out candidate could win even though all points qualified. A robust step may flag a small number of inconsistent observations, but preserves their originals.
 
-Both modes store object annotations in their original frame coordinates and use the same mapping for display and point selection. When using mpv_gl, switching to Fixed canvas prompts you to switch to cpu_frames so the video frames can be transformed onto the stable canvas.
+For a candidate $T$, the diagnostic residual is $e_i=\|T(q_i)-p_i\|_2$ in source pixels. Translation, Similarity and Affine refit by their corresponding least-squares solutions; Perspective solves its homography with the complete consistent set. Exclusion or a large residual is a reason to inspect an Anchor, not proof that it was clicked incorrectly. Reference-point error, extrapolation and real parallax can also contribute.
 
-The expanded canvas may have different dimensions from the original video. Check resolution and visible boundaries before export; black borders are not space actually captured by the camera. Zooming/panning the view changes only observation, whereas dragging anchors changes camera registration.
+### 10.4.3 Camera review settings and limits
 
-## 10.8 Differences Between Estimate and Track
+Click Review to open Camera review settings.
 
-Estimate rapidly generates candidate camera records from overall image displacement cues and can be affected by large foreground motion; Track follows specified background templates frame by frame and supports manual takeover at failures. Both require checking that fixed background features are stable; a straighter target trajectory is not an acceptance criterion.
+| Setting or check | Current meaning |
+|---|---|
+| Measurement rectangle | Required reliable research region, left/top/right/bottom in reference pixels; include analysed targets and relevant rulers |
+| Click uncertainty | Localization error scale $\sigma$, default 1 px; training and leave-one-out residual limits are $3\sigma$, default 3 px |
+| ROI disagreement | Allowed differences between eligible candidates and leave-one-out predictions at ROI probes, default 2 px |
+| Geometry reference keyframe | Common reference with reliable saved Anchors; changes require review of dependent Scale, Origin and Marker evidence |
+| Spatial support | Similarity needs one sufficiently spread direction, Affine/Perspective two; relevant singular values must be at least $4\sigma$, with estimated ROI extrapolation noise no greater than the disagreement limit |
+| Leave-one-out validation | With redundant evidence, remove each consistent Anchor, refit, predict that point and compare ROI mapping; small training residual does not ensure this passes |
+| Projection domain | Transform and inverse must remain usable over the relevant ROI without crossing a projective horizon; singular matrices are invalid |
 
-## 10.9 Complete Example: Slight Handheld Camera Movement
+The ROI noise estimate uses centred Anchor singular values and ROI distances as an extrapolation-sensitivity proxy. It is not full covariance propagation. Despite the symbol $\sigma$, Click uncertainty is currently a declared engineering error scale, not a statistically calibrated uncertainty for every click. Default $3\sigma$ must not be presented as a strict probabilistic confidence bound. Reference-point, current-point and newly connected Anchor errors are not all independently modelled.
 
-1. Choose a clear fixed marker in the target motion plane and set the first anchor reference position.
-2. First test whether translation compensation with one anchor is sufficient; add distributed anchors if rotation/scaling is actually present.
-3. Run Track for the current slot, set appropriate template and search regions, and click Run Auto.
-4. Pause and correct manually at occlusions or errors, then confirm before continuing.
-5. After Finish, enable compensation and compare fixed background positions at the start, middle, and end.
-6. Enable Fixed canvas if greater displacement must be accommodated.
-7. After stabilization, check the coordinate space and applicable range of Scale calibration.
-8. Save and reload to check Camera records, compensation direction, and canvas boundaries.
+A picture can be *fittable but insufficiently validated*. This differs from too few points or a demonstrably wrong click. In v4 the final ambiguity status compares eligible candidates; high-order candidates rejected by spatial/held-out checks no longer make an accepted simple model appear ambiguous. Diagnostics still retain disagreement across all fittable candidates to show alternative interpretations.
 
-## 10.10 Acceptance and Limitations
+Change uncertainty/ROI only when evidence justifies it. Restricting the research ROI to the vicinity of Anchors can pass checks but does not establish equal reliability for distant analysed targets.
 
-At minimum, check background stability, agreement between target boxes and images, trajectory point selection positions, first and last keyframes, a short exported clip, and the Scale display. Camera adjusts coordinate registration only; it does not correct object identity errors or restore missing video images.
+### 10.4.4 Resolved status and troubleshooting
+
+| Status | Interpretation |
+|---|---|
+| Reference frame | Identity at the defined reference; does not mean the whole video has no camera motion |
+| No motion | Valid identity at a non-reference picture |
+| Translation / Similarity / Affine / Perspective | Model actually used for the current picture |
+| Mixed | Interpolation between support keys using different models |
+| Unresolved (red) | Current transform cannot be established reliably; not “no motion” |
+| Off | Camera disabled |
+
+Hover Review for the current frame, actual Anchor names, individual residuals, leave-one-out errors, ROI changes and specific rejection reasons. Verify feature identity and frame number, then spatial coverage and occlusion handovers. Add genuine observations when needed. Residual ranking does not automatically move/delete Anchors. After correction inspect neighbouring keys and research locations far from the Anchor cluster as well as the original problem picture.
+
+## 10.5 Canvas display, Grid and Scale binding
+
+In Display → Camera canvas choose one:
+
+- **Fixed video** keeps the original video fixed in the viewer; Axis, Grid and references follow the background. Useful for inspecting original imagery.
+- **Fixed canvas** uses a common expanded canvas to stabilize the background while video moves. Useful for arena-relative motion.
+
+Both use the same source coordinates and registration. View zoom/panning changes display; dragging Anchors changes registration. Padding outside the source image adds no captured imagery. With Render set to mpv_gl, selecting Fixed canvas prompts a switch to cpu_frames so video pictures can be transformed. This does not prohibit OpenGL overlay rendering.
+
+Grid requires a valid Scale and a valid mapping from the current picture to its defining plane. Merely changing a Camera model label should not erase a completed physical mapping defined wholly in one source picture: that pixel-to-cm mapping still belongs to the same immutable picture; Camera changes how to reach it. Rulers assembled from several source pictures, or with uncertain binding, must be re-registered from originals.
+
+A ruler defined entirely in one verified source picture can retain its mapping when the Camera fingerprint changes. Keeping the Scale does not validate every Camera choice. If current/reference registration actually fails, keep source imagery and diagnosis, not a fabricated identity or centimetre grid. Grid coverage, measurement region, clipping and HUD sampling remain Scale settings; see Chapter 9.
+
+## 10.6 Time, registration failure and recovery
+
+Placement frame records the edit; Observation frame records a point's source picture; Camera keyframe records background Anchors; Geometry reference frame defines common space; PTS is source presentation time. For a ruler placed in picture 500 and reference 100, preserve picture-500 source pixels/time and calculate their mapping. Do not treat already registered points as fresh source observations.
+
+Reviewed interpolation prefers source PTS, using a reliable FPS only when PTS is missing and recording the time source. Camera frame numbers identify decoded pictures, not fields of interlaced video. Export speed does not change source observation identities. See [Chapter 1 video export](01_Basic_Operations.md#16-exporting-annotated-video) for 50i, VFR, Speed, Video timing and sound.
+
+Ordinary interpolation between valid support keys differs from recovering rejected-key gaps. New recovery limits are **at most two missing pictures and at most 150 ms between supports**. Endpoint holding permits at most one picture and 150 ms, with adjacent support-pose change over the ROI no greater than the click-error scale. Thus a first observed Anchor at picture 11 does not establish registration for pictures 1–10.
+
+Remaining failures mark only affected pictures `source_fallback` or `unregistered`, preserving source pixels; later valid pictures may continue. Keep `observed`, `reestimated`, `interpolated`, `interpolated_short_gap` and `bounded_hold` provenance in final results. Continuous cm metrics must not bridge invalid gaps. Local field cannot repair failed Camera registration.
+
+Expanded-canvas budget or display-boundary failure differs from an invalid individual Camera matrix. Safe cropping or source-picture fallback can retain viewability with explicit status. Physical overlays that cannot be mapped reliably must not imply valid measurement. Inspect evidence and model explanations before loosening limits over a long failed interval.
+
+## 10.7 Saving final results, historical compatibility and acceptance
+
+### 10.7.1 Fit while editing; read results during analysis
+
+Direct Anchor/table/settings edits enter working data and History; Track requires Finish. Save/Save as writes final per-picture Camera matrices, resolved models and quality states to SQLite Camera metadata, together with original Anchors, reference, saved policy and historical evidence. Invalid pictures remain explicitly invalid; an identity matrix must not be manufactured to complete saving.
+
+The final solution records source-picture domain, its provenance, input fingerprint, matrix checksum and a complete-result checksum covering models/quality too. Verified decoded-picture count or a complete PTS domain takes precedence; otherwise declared-count provenance is recorded. An out-of-range Anchor must not enlarge the actual video domain into an apparently valid count.
+
+Analysis only validates and applies stored matrices. It does not refit Anchors or reselect models. Missing, changed-input and corrupt results report `missing_saved_camera_solution`, `stale_saved_camera_solution` and `invalid_saved_camera_solution` respectively; none silently triggers fitting. Camera disabled is an explicit legal identity. An unfinished editor project with Camera enabled but no Anchor can retain its unfinished state, but cannot masquerade as completed physical registration.
+
+### 10.7.2 Historical evidence and separate upgrades
+
+Preserving historical data means retaining original observations/results and their policy, not refitting historical evidence whenever analysis opens it. An old project without a final Camera snapshot needs an explicit editor or migration step to freeze its saved-policy results once into a new copy. This step must not be hidden in the analysis reader. A valid unchanged snapshot can be reused.
+
+Historical V1 integer behaviour and review v1/v2/v3 numerical paths remain reproducible. New v4 consensus refitting does not automatically rewrite those policies. To adopt the reviewed Camera, explicitly preview its validity domain, reference and effects on Scale/Origin before saving a revision.
+
+For example, a project can have its first Camera Anchor at picture 11 while Scale is defined in picture 1. A Scale-only update should first retain the saved Camera. Selecting a new reviewed Camera may leave pictures 1–10 without registration support. Inspect the source video and add genuine boundary observations, or explicitly mark those pictures unusable; do not copy picture-11 coordinates as picture-1 clicks. This registration issue does not prove that the Homography length/angle constraints cannot fit.
+
+### 10.7.3 Before saving and exporting
+
+1. Check beginning, middle, end, occlusion and rapid changes; verify actual feature identity and intermediate pictures.
+2. Inspect resolved model, invalid pictures and reference; review Scale/Origin/Marker binding to the proper source plane.
+3. Check boxes, trails, Axis, Grid, HUD and mouse selection in both canvas modes. Save and reopen a copy; verify final matrices and quality states are unchanged.
+4. Export a short clip to verify video, annotation and sound timing before full export. See Chapter 1 for output timing and [Chapter 16](16_Output_Data_Analysis_Guide.md) for validity and final-result contracts in analysis.

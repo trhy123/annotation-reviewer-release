@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ar-analysis-geometry"
+version = "1.0.0+gcb1174de2f69"
+description = "Annotation Reviewer saved geometry and source-clock analysis backend"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26,<3",
+    "pandas>=2.2,<4",
+    "opencv-python-headless>=4.10,<5",
+    "shapely>=2.1,<3",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["ar_analysis_geometry*"]
+
+[tool.setuptools.package-data]
+ar_analysis_geometry = ["_release.json"]
+
+[tool.ar-analysis-geometry]
+modules = [
+    "core/__init__.py",
+    "core/annotation_geometry.py",
+    "core/camera_geometry.py",
+    "core/camera_solution.py",
+    "core/markers.py",
+    "core/metric_footprint.py",
+    "core/migration_rows.py",
+    "core/scale_binding.py",
+    "core/scale_calibration.py",
+    "media/__init__.py",
+    "media/analysis_clock.py",
+]

@@ -36,7 +36,13 @@ Click the `【`, `】`, or `↑` timeline marker to navigate to an analysis boun
 | Victim | `victim_id_at_capture` | Box ID of the honeybee captured at Capture. Follow the contact, restraint, and removal sequence to confirm the same individual. |
 | Notes | `review_notes` | Facts that affect analysis or later review, such as an unobserved onset, uncertain identity after occlusion, a trajectory gap, or abnormal image quality. |
 
-The default Hive value `${origin}` follows Origin's x, y, and placement frame. To restore this link after placing Hive separately, double-click the value and enter `${origin}`. Custom coordinates can use the same syntax with the destination's **Internal field** inside the braces. The editor reports unknown destinations and cycles. With Camera compensation enabled, a coordinate follows the same background location from frame to frame. In Fixed canvas, it stays fixed on that location in the stabilized background.
+Origin is the project's only coordinate origin and the origin of its only Axis. All target positions, trajectories, Grid geometry, spatial statistics and registered exports are Origin-relative. Hive and other fixed Reference Markers are not coordinate origins.
+
+Hive defaults to `${origin}` and follows Origin's position and observation frame. If the hive entrance is not at Origin, unlink it and place Hive independently in a clear frame. Enter `${origin}` in Hive's value to restore the default reference. Other fixed Reference Markers are peers of Hive: by default they record position only; they may use `${origin}` to coincide with Origin or be independently placed on a fixed scene feature. A reference marker never creates another Axis or coordinate system.
+
+If a bearing relative to a reference marker is needed, add an optional **Direction** line to that marker. Enter the direction-line endpoint in `direction_px`; leave it blank to record position only. The direction line is only a bearing reference for that marker. It does not change the global X/Y axes or target coordinates. Relative distance and bearing are calculated from the target and reference marker positions in the same Origin coordinate system.
+
+With Camera compensation enabled, Origin, Hive and other reference markers are registered from their own source observations into the project's common Camera reference space. After Camera changes, re-register from the original observations; do not treat a reference marker as a new coordinate origin.
 
 If the project uses the verification field `left_censored`, use false when the actual onset was fully observed and true when the interaction had already begun. Judge this from the video. The first detection, entry direction, and distance from the image edge do not establish onset. Assess whether the starting conditions qualify as an undisturbed baseline separately.
 
@@ -58,6 +64,13 @@ For a Coordinate or Box ID row with configurable style, click **Style** or doubl
 | Open circle, square, diamond | `○` `□` `◇` |
 
 You can also enter characters and short labels such as `+`, `×`, `★`, `H`, or `Hive`. Those are drawn with the system font, so the available glyphs depend on the font. The analysis boundaries and Capture have fixed timeline symbols `【`, `】`, and `↑`, which also appear in the style preview.
+
+### 11.3.2 Use Origin, Hive and direction observations together
+
+1. In **Edit → Markers**, set **Origin** at a stable point on the measurement plane. Enable **Axis** in Display. A point outside the measurement rectangle can still be (0, 0) on a valid projection branch.
+2. Leave **Hive** referencing Origin when they coincide. Otherwise set Hive to the actual entrance in a clear frame and verify that the axis stays at Origin.
+3. Add other fixed Reference Markers in **Types**, such as a platform edge. They record position by default. If a bearing relative to the platform edge is needed, add an optional direction line when its endpoint is clearly visible. The line is only a bearing reference and does not create another coordinate system. Step through the frames to check it and verify `direction_status` in the export.
+4. Move Origin, observe how all global target and marker coordinates change, then undo. Pair distances should remain stable under the same geometry. When changing Origin or the Camera reference frame in a historical project, create a new geometry revision and save a separate SQLite while retaining the original coordinate contract.
 
 ## 11.4 Standard Procedure
 
@@ -159,4 +172,4 @@ Once either QC field is `1` or `0`, confirmation checks any enabled reviewer fie
 
 **Sync: From / To** reads from or writes to the current Boutlist row. Configure mappings in Display → Boutlist fields → Edit sync fields. Use the marker’s Internal field as the mapping key. A coordinate column can contain the coordinates with their placement frame or a reference. Hive also supports the existing nest coordinate and placement-frame columns. The sync dialog lists missing mappings, missing columns, and invalid values. Other available values can still be synchronized. After saving, reopen the file and verify the markers and events.
 
-Markers synchronization with Boutlist handles only mapped fields whose columns actually exist; absent columns do not clear current identities, verification, or Camera states. Differences in numeric storage precision are not treated as conflicts; a simple `scale_px_per_cm` summary does not replace existing complete Scale calibration. See [Scale](09_Scale_Operations.md#98-single-values-ranges-and-complete-output) for full calibration source selection and [Boutlist](13_Creating_and_Using_a_Boutlist.md#135-opening-and-synchronization-procedure) for field and comparison rules.
+Markers synchronization with Boutlist handles only mapped fields whose columns actually exist; absent columns do not clear current identities, verification, or Camera states. Differences in numeric storage precision are not treated as conflicts; a simple `scale_px_per_cm` summary does not replace existing complete Scale calibration. See [Scale](09_Scale_Operations.md) for editing and reviewing a complete calibration and [Boutlist](13_Creating_and_Using_a_Boutlist.md#135-opening-and-synchronization-procedure) for field and comparison rules.

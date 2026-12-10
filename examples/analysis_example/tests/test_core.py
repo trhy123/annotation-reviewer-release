@@ -198,3 +198,22 @@ def test_resource_budget_does_not_force_a_worker():
     assert run_process_tasks(_square_or_fail, [], max_workers=cap) == []
     with pytest.raises(ValueError, match="Resource budget"):
         run_process_tasks(_square_or_fail, [1], max_workers=cap)
+
+
+def test_ruler_summary_uses_elapsed_time_and_class_identity(tmp_path, monkeypatch):
+    import analyze_samples
+    import pandas as pd
+    raw = pd.DataFrame(dict(frame=[1,2,3,1], track_id=[1]*4, time_s=[0.,.1,.4,0.],
+        coordinate_unit=['cm_along_ruler']*4, point_valid=[True]*4,
+        ruler_distance_cm=[None,1.,1.,None], ruler_velocity_cm_s=[None,10.,1/.3,None],
+        ruler_speed_cm_s=[None,10.,1/.3,None], ruler_direction=[None,1.,1.,None],
+        ruler_displacement_cm=[None,1.,1.,None], ruler_reversal=[False]*4))
+    raw['class'] = ['bee','bee','bee','hornet']
+    raw.attrs['time_basis'] = 'pts'
+    monkeypatch.setattr(analyze_samples, 'load_trajectory', lambda *args, **kwargs: raw.copy())
+    source = tmp_path / 'input.sqlite'
+    source.touch()
+    analyze_samples.analyze_sample(('ruler', source, None, None, None, tmp_path, {}))
+    result = pd.read_csv(tmp_path / 'ruler/individual_summary.csv').set_index('class')
+    assert abs(result.loc['bee','mean_speed_cm_s'] - 5.) < 1.e-10
+    assert pd.isna(result.loc['hornet','distance_cm'])

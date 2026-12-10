@@ -1,3 +1,5 @@
 sample_id,annotation_file,metadata_file,first_frame,last_frame,notes
-demo_pause,inputs/demo_pause.csv,,,,Synthetic stationary interval followed by motion
 demo_gap,inputs/demo_gap.sqlite,,,,Synthetic short and long gaps
+demo_pause,inputs/demo_pause.csv,,,,Synthetic stationary interval followed by motion
+demo_geometry,inputs/demo_geometry.sqlite,,,,Synthetic affine measurement plane with saved Camera and variable PTS
+demo_ruler,inputs/demo_ruler.sqlite,,,,Saved along-ruler coordinates with unverified nominal cadence

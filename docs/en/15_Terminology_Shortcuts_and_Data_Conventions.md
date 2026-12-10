@@ -134,3 +134,9 @@ Projects with different raw sources cannot be appended directly into one databas
 CSV export is compact. First-row JSON and `.metadata.json` carry metadata. Complex objects export as JSON text, and CSV type inference may change leading zeros or empty strings. Use SQLite for exact types and working history. [Saving annotations](01_Basic_Operations.md#15-saving-annotations-and-exporting-data-tables)
 
 Before calculating metrics from saved annotations, verify the time basis, coordinate space, analysis window, and valid observations. See the [Output Data Analysis Guide](16_Output_Data_Analysis_Guide.md) for preprocessing and a worked example.
+
+### 15.3.6 Geometry, time and support
+
+**registered_x_px / registered_y_px** use the stabilized Camera reference. **origin_relative_x_px / origin_relative_y_px** translate to Origin in Scale reference pixels. Version 3 metric coordinates use the calibrated axes with Origin as zero. In image-axis models, positive image x points right and positive image y points down. For an explicitly declared plane, check the axes and angle definition in the contract. A longitudinal ruler gives a signed scalar with an explicit datum.
+
+Placement records the picture where a ruler or marker was edited. Each clicked point carries its original observation frame and available PTS. Camera keys provide pose observations. The geometry reference defines the common space.
