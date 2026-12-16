@@ -34,6 +34,16 @@ def demos(tmp_path):
     return path
 
 
+def test_geometry_uses_saved_plane_and_reviewed_camera(demos):
+    rows = read_sqlite(demos / 'demo_geometry.sqlite')
+    meta = rows.attrs['metadata']
+    camera = meta['camera_anchor_keyframes']
+    assert camera['review']['policy'] == backend_module('core.camera_geometry').CAMERA_REVIEW_POLICY
+    assert camera['review']['timeline']['pts_us'] == meta['geometry_timeline']['pts_us']
+    assert meta['scale_calibration']['geometry_engine_version'] == backend_module('core.scale_calibration').PLANAR_SCALE
+    assert set(meta['info_points']['markers']) == {'origin', 'beacon'}
+
+
 def test_saved_geometry_and_csv_use_no_fit(demos, monkeypatch):
     def forbidden(*args, **kwargs):
         pytest.fail("Analysis tried to solve instead of applying a saved transform")
@@ -71,6 +81,8 @@ def test_saved_geometry_and_csv_use_no_fit(demos, monkeypatch):
 def test_nominal_fps_and_verified_source_time(tmp_path, kind, clock, expected_duration):
     source = tmp_path / "motion.sqlite"
     meta = dict(info_video=dict(width=100, height=100, fps=50, total_frames=3), **clock)
+    if expected_duration is not None:
+        meta['geometry_timeline']['experiment_time'] = dict(mode='original', evidence='synthetic original')
     if kind == "2d":
         meta["scale_calibration"] = 10.
     write_sqlite(source, pd.DataFrame(dict(frame=[1, 2, 3], track_id=1, x=[10., 20., 30.], y=10.)), meta)
@@ -79,8 +91,9 @@ def test_nominal_fps_and_verified_source_time(tmp_path, kind, clock, expected_du
     result = pd.read_csv(tmp_path / "motion/individual_summary.csv").iloc[0]
     assert result.path_length == (2 if kind == "2d" else 20)
     if expected_duration is None:
-        assert pd.isna(result.valid_time_s) and pd.isna(result.mean_speed) and pd.isna(result.active_time_s)
-        assert result.timed_intervals == 0
+        assert result.valid_time_s == pytest.approx(.04)
+        assert result.mean_speed == pytest.approx((2 if kind == '2d' else 20) / .04)
+        assert result.timed_intervals == 2
     else:
         assert result.valid_time_s == pytest.approx(expected_duration)
         assert result.mean_speed == pytest.approx(2 / expected_duration)
@@ -88,14 +101,15 @@ def test_nominal_fps_and_verified_source_time(tmp_path, kind, clock, expected_du
     assert manifest["time_verified"] == (expected_duration is not None)
 
 
-def test_external_seconds_require_evidence(tmp_path):
+def test_external_seconds_preserve_evidence_status(tmp_path):
     path = tmp_path / "external.csv"
     pd.DataFrame(dict(frame=[1, 2, 3], track_id=1, x=[1., 2., 3.], y=1., timestamp_s=[0., .08, .1])).to_csv(path, index=False)
     for evidence in (None, "Timestamps independently matched to decoded pictures."):
         points = read_csv(path, time_evidence=evidence)
         steps = calculate_kinematics(assign_segments(points))
         assert steps.step_distance.sum() == 2
-        assert steps.step_dt_s.count() == (2 if evidence else 0)
+        assert steps.step_dt_s.count() == 2
+        assert points.attrs['time_verified'] == bool(evidence)
 
 
 @pytest.mark.parametrize("blocked", ["analysis_keep", "metric_status", "analysis_duplicate_flag", "repair_no_link_before"])
@@ -131,8 +145,8 @@ def test_statistics_for_one_dimension_or_no_usable_points(tmp_path, demos, sampl
         assert "path_length" not in stats.index
         assert stats.at["distance_cm", "mean"] == 3.
         assert stats.at["reversals", "mean"] == 1.
-        assert stats.at["mean_speed_cm_s", "count"] == 0
-        assert stats.at["mean_speed_cm_s", "samples_missing"] == 1
+        assert stats.at["mean_speed_cm_s", "mean"] == pytest.approx(75.)
+        assert stats.at["mean_speed_cm_s", "samples_missing"] == 0
     else:
         assert "distance_cm" not in stats.index
         assert stats.at["path_length", "count"] == (0 if sample == "empty" else 1)
@@ -209,3 +223,8 @@ def test_documented_cli_with_sqlite_first_and_spawn(tmp_path):
     assert fail.returncode and "missing:" in fail.stdout
     broken_run = Path(fail.stdout.splitlines()[0])
     assert invoke("aggregate_statistics.py", "--run-dir", broken_run, cwd=tmp_path, check=False).returncode
+    invoke("aggregate_statistics.py", "--run-dir", broken_run, "--allow-partial", cwd=tmp_path)
+    partial = broken_run / "statistics_partial"
+    report = json.loads((partial / "status.json").read_text())
+    assert report["partial"] and report["failures"][0]["sample_id"] == "missing"
+    assert pd.read_csv(partial / "descriptive_summary.csv").partial.all()

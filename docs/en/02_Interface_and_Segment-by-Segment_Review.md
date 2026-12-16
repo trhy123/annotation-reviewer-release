@@ -71,7 +71,7 @@ The current progress position is used for playback/frame stepping. One selected 
 | Binding candidates | Single manual identity selected or binding bands set to always display | Cyclic-color bands numbered by binding segment; adjacent segments in the same group are not numbered repeatedly |
 | Binding verification | Single manual identity selected or binding bands set to always display | Confirmed bright green, Confirmed · Modified dark green, Stale / Conflict red; above candidate bands |
 | Events | Events tab | Configured type color and Band row; alpha 0.7. Smaller Priority draws on top; selected events have a contrast outline. Band 0 hides the strip |
-| Video export time range | File page | Red, indicating Export Range; the current video's preview range remains after Export settings closes |
+| Video export time range | File page | Red marks the Export Range. Closing the dialog restores the saved range for the current video |
 | Inference postprocessing preview | During Raw / Postprocess preview | Raw coverage blue, postprocessed result range green, manually modified frames brown-red, completed computation pale green; selected range yellow |
 
 Merge Target / Source inputs immediately add thick blue/green outlines to the corresponding boxes throughout all Edit subpages; the outlines hide when leaving Edit. The candidate result window centers on the current frame, using yellow numbered cells or gap lines for positioning; changing frames retains the manual single or multiple selection. Row backgrounds and candidate bands use cyclic colors, while candidate ID numbers in the table and beside bands use assigned identity colors. Only checked Use boxes determine which candidates populate Source; selection or navigation does not mean a merge has occurred.
@@ -133,7 +133,7 @@ Changes are previewed immediately; the HUD or All scope in Save settings saves t
 
 ## 2.8 Axis and Metric grid
 
-Axis provides displayed coordinate axes; its origin can reference Hive or specified coordinates. Changing the origin does not move all objects in the CSV to a new origin.
+Axis displays the coordinate axes. Set Origin in Edit → Markers. Moving Origin changes relative coordinates while the boxes remain in their source image positions.
 
 Metric grid draws a grid with physical spacing according to Scale calibration. Grid spacing, appearance, and anchors affect presentation; the Scale type determines whether spacing is uniform or convergent in pixel space. Without sufficient two-dimensional constraints, the grid cannot be interpreted as a measured complete planar perspective relationship.
 
@@ -185,7 +185,7 @@ Finally confirm that the selected and executed ranges agree; missing segments ha
 
 ### 2.11.1 Entry Point, Data Sources, and Scope
 
-Filter is located between Edit and Tracking. Set conditions in this panel and view results in Current frame, IDs, and Selected ID, without opening a separate filter window that obscures tables.
+Set conditions in the Filter tab and inspect the results in Current frame, IDs and Selected ID.
 
 When filtering has completed and actually removes some contents from a table, that table's column headings turn green, `RGB(0,175,0)`. Tables evaluate this independently: for example, if only honeybee records decrease, the honeybee table in IDs turns green while the unaffected hornet table retains its original color. IDs is considered affected even if identity rows remain unchanged but their appearance ranges or counts decrease. Current frame evaluates the current-frame projection, Selected ID the current active identity; manual trajectory tables follow the same rules.
 

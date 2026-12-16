@@ -7,7 +7,7 @@
 从对应 Reviewer 发行版获取 `AnnotationReviewer-analysis-example.zip`。解压后进入 `analysis_example`。也可从公开试用仓库对应的发行标签复制完整的 `examples/analysis_example`。在 Python 3.11 或更新版本的独立环境中执行。
 
 ```bash
-python -m pip install ./backend -r requirements.txt
+python -m pip install -r requirements.txt
 python generate_demo.py
 python demo_geometry.py
 python analyze_samples.py --workers 1
@@ -17,7 +17,7 @@ python aggregate_statistics.py
 python -m pytest -q
 ```
 
-`backend/pyproject.toml` 是 Python 后端的构建配置，列出安装包信息、支持的 Python 版本和依赖。若已下载同一发行版的 `.whl`，用 `python -m pip install "已下载的实际文件路径.whl" -r requirements.txt` 替换第一条。wheel 安装共享几何和源画面时钟模块，导入名为 `ar_analysis_geometry`。需要自行打包时，在示例目录运行 `python -m pip wheel --no-deps ./backend --wheel-dir wheels`。示例脚本始终随 Reviewer 发行。
+安装依赖后即可运行示例。几何、时间和读取模块都随 `utils/` 提供。如需在另一个程序中直接导入 `ar_analysis_geometry`，可另行下载对应发行版的 wheel，在目标环境运行 `python -m pip install "实际下载路径.whl"`。
 
 Windows 安装后也可运行 `run_all.bat`。每次分析会打印一个新的 `output/run_*/` 目录。汇总默认取最近一轮，可以用 `--run-dir` 指定路径。样本失败会记入 `run_manifest.json`，修正后重新运行该批次。
 

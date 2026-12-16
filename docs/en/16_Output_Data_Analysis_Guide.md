@@ -30,13 +30,13 @@ Inspect the SQLite schema with `PRAGMA table_info(reviewed_detections)`. The cur
 
 Use `info_video` for dimensions and FPS, `info_points` for analysis windows and markers, `info_events` for events, and `scale_calibration` and `camera_anchor_keyframes` to review calibration and camera compensation. Use a CSV parser that handles commas and quoting, including quoted JSON. A CSV with only trajectory columns still supports pixel-based analysis. Obtain additional metadata from the companion file, video, or Boutlist. Keep companion files when archiving or sharing exports, including empty exports.
 
-SQLite and CSV use one pipeline that reads final geometry results. Click uncertainty, least-squares fitting, model selection and Camera solving belong to the Reviewer or an explicit upgrade tool. Apply selection followed by Save/Save as stores final Scale parameters, diagnostics and per-picture Camera transforms. Analysis validates and applies those saved results; it does not solve again from rulers or anchors. Original observations remain available for later editing in the Reviewer.
+SQLite and CSV use one pipeline that reads final geometry results. Click uncertainty, least-squares fitting, model selection and Camera solving belong to Reviewer. Apply selection followed by Save/Save as stores final Scale parameters, diagnostics and per-picture Camera transforms. Analysis validates and applies those saved results; it does not solve again from rulers or anchors. Original observations remain available for later editing in the Reviewer.
 
-Inspect `metric_coordinate_contract` for Scale and Camera solution fingerprints, reference frames, assumptions, domains and timing. Files containing evidence but no complete final result report `needs_scale_upgrade` or `missing_saved_camera_solution`: upgrade and save a revision first. Do not mix pixel fallback or a transient fit into centimetre analysis. Complete historical models and verified bound CSV values can be replayed under their saved definitions; `scale_mode="saved"` does not invent missing final parameters.
+Inspect `metric_coordinate_contract` for Scale and Camera fingerprints, reference frames, assumptions, domains and timing. Apply and save a complete calibration in Reviewer before computing centimetre metrics.
 
 ### 16.2.2 Read and analyze the data in Python
 
-This Python standard-library example reads an annotation file and computes path length in pixels, observed duration, and mean speed for each trajectory. Choose a reviewed file and confirm the analysis window and timing. It uses box centers and accumulates intervals only between consecutive frames with valid positions at both ends. Review duplicate frame numbers before choosing a record to include. The example reads one file, so that file identifies the project. This introductory example is for raw pixels in a fixed-camera, verified-CFR clip. It respects explicit `analysis_keep` exclusions. For registered geometry, identity/repair constraints, or VFR, use the shared Reader in §16.5 instead of extending this minimal reader.
+This Python standard-library example reads an annotation file and computes path length in pixels, observed duration, and mean speed for each trajectory. Choose a reviewed file and confirm the analysis window and timing. It uses box centers and accumulates intervals only between consecutive frames with valid positions at both ends. Review duplicate frame numbers before choosing a record to include. The example reads one file, so that file identifies the project. This introductory example is for raw pixels in a fixed-camera clip with verified original speed and constant frame rate. It respects explicit `analysis_keep` exclusions. For registered geometry, identity/repair constraints, or VFR, use the shared Reader in §16.5 instead of extending this minimal reader.
 
 ```python
 import csv
@@ -119,7 +119,7 @@ def keep_observation(row):
 
 def summarize_motion(rows, confirmed_fps, first_frame, last_frame):
     if not math.isfinite(confirmed_fps) or confirmed_fps <= 0:
-        raise ValueError("Verify the constant frame rate first")
+        raise ValueError("Verify the original speed and constant frame rate first")
     tracks = defaultdict(dict)
     for row in rows:
         frame = float(row["frame"])
@@ -166,7 +166,7 @@ For track `1` in the example, the observed duration is 0.5 s, the path length is
 
 ### 16.2.3 Time and analysis windows
 
-Prefer per-image presentation timestamps (PTS) or verified `time_s` and `timestamp_s` fields. Obtain timestamps from the source video or a reliable synchronization record. Spot-check the beginning, middle, and end, plus boundaries created by trimming, reversing, concatenating, or changing the frame cadence. With a verified constant frame rate, use $t=(f-f_0)/\mathrm{fps}$, where $f$ is the frame number and $f_0$ is the frame at time zero. Set $f_0=1$ for one-based numbering with frame 1 at zero seconds. A preview default can be used for playback. Keep position and coverage checks for samples with unknown timing and mark time-based results such as speed and dwell duration as missing.
+Read saved timing evidence first. Consult the video or synchronization record when evidence is missing or editing, speed changes or subsampling need review.
 
 Record the planned observation window and valid observations separately. A sequence of $N$ positions has $N-1$ intervals between the first and last position. If the method includes the final frame's exposure, define the time supported by that frame consistently. Retain frame numbers and the original time basis. Derive relative times for plots or event alignment so the source frames remain easy to locate.
 
@@ -176,15 +176,17 @@ Establish whether a position represents the box centre or a body landmark. Disti
 
 #### 16.2.4.1 Read data and check the contract
 
-SQLite uses the shared registration API. To exchange registered coordinates, choose Registered metric CSV (*.csv) in Save as and retain its matching `.metadata.json`. The reader checks snapshot and contract IDs and Camera/Scale/Marker evidence. Version 2 `registered_hive` is Hive-relative; version 3 `registered_origin` uses the single Origin. Compare markers, axes, reference frame, ROI and evidence fingerprints before merging. Do not duplicate Camera/Scale formulas in private analysis or silently treat unverified x_cm/y_cm as registered results.
+Read SQLite through the shared backend. To exchange registered coordinates, select Registered metric CSV (*.csv) in Save as and retain the matching `.metadata.json`. The reader verifies the snapshot, contract ID and Camera, Scale and Marker evidence. The `registered_origin` coordinates are relative to Origin. Compare markers, axes, reference frames, domains and fingerprints before merging.
+
+Ruler-based 2D calibrations can store a reference-image axis definition in `scale_calibration.plane_axes`, including its definition frame, pixel location and positive X tangent. The saved `matrix_px_to_cm` already incorporates that orientation. Registered CSV and the shared reader use this final matrix. Match the saved axes before combining X/Y, bearings or signed components. Origin still sets the zero point.
 
 Raw x/y are source box centres. `registered_x_px/registered_y_px` are stable image positions; `origin_relative_x_px/origin_relative_y_px` use Origin as zero. Metric coordinates follow the same Camera→Scale→Origin chain. Model quality and mathematical validity are distinct.
 
-#### 16.2.4.2 Saved results, historical projects and the analysis boundary
+#### 16.2.4.2 Saved calibration and analysis boundaries
 
-Neither the default `scale_mode='analysis_compatibility'` nor `scale_mode='saved'` performs fitting. The former checks saved results against modern dimensional requirements; the latter can replay a historical model with sufficient final parameters, including the historical Projective 1D extension. Preserve complete valid Uniform/Affine/Homography, explicitly defined 2-D Local fields and explicit new `1d_only` intent. Parsing stored coefficients, matrix multiplication/inversion, evaluating a field and calculating track metrics apply a model; they do not select or refit it.
+Analysis uses saved parameters. Verify the domain and assumptions for Uniform, Affine, Homography and Local field. For one-dimensional analysis, select Ruler 1D and save the `1d_only` intent. If the calibration is unavailable, check and save it in Reviewer before analyzing that sample.
 
-An older directional ruler is upgraded **in the Reviewer or upgrade tool**. Complete longitudinal evidence defaults to equal perpendicular scale at the first tick while retaining the longitudinal gradient. Apply selection confirms that assumption. Missing ticks or actual interval lengths require correction; direction-only angle bars may have no length. Store the reviewed final 2-D parameters before analysis uses them. Readers no longer derive a different model from raw evidence on each load.
+For longitudinal evidence, check ticks and measured lengths in **Review Scale**. If assuming equal transverse scale at the first tick, verify that assumption before choosing Apply selection. Supply missing ticks and actual interval lengths. Direction-only bars can omit lengths. Save the final 2-D parameters before analysis.
 
 | Saved item | Analysis responsibility |
 |---|---|
@@ -192,43 +194,11 @@ An older directional ruler is upgraded **in the Reviewer or upgrade tool**. Comp
 | Measurement ROI, transverse assumption, click uncertainty, fit residuals, holdouts and raw evidence | Interpret provenance, quality and domain; no new model selection |
 | `camera_anchor_keyframes.resolved_motion` | Verify evidence binding, complete-solution hash and matrix-payload hash; index stored transforms and quality by source-picture number |
 | Raw anchors and ruler clicks with frame/PTS provenance | Retain for later Reviewer edits; not analysis-time solver inputs |
-| Exact source PTS and source identity | Establish physical time; retain nominal-time labels and limits when absent |
+| Exact source PTS and source identity | Determine playback intervals. Label the constant-rate assumption when only FPS is available |
 
 An enabled Camera with a missing, corrupt or stale saved solution cannot silently become a newly fitted result or a valid identity transform. Those frames have no registered centimetres. Explicit Camera Off for a stationary source is a valid identity assumption.
 
 Changing a Camera model does not necessarily invalidate Scale: when the calibration is explicitly defined in one fixed source picture, that picture's pixel-to-cm map is unchanged; Camera changes how other pictures are registered to it. Record the binding basis. Multi-picture or ambiguous evidence still needs re-registration and review. No invalid Camera frame becomes valid through this exception.
-
-**Batch upgrades: preflight, review, then publish independent revisions**
-
-Start with a read-only inventory: `python scripts/plan_scale_migration.py sample.sqlite --out migration_plan`. This samples records and does not replace publication-time validation. Run the full-row preflight with `python scripts/write_scale_migration.py --manifest projects.json --out review_plan`. The manifest is a JSON list: each entry requires `source` and may include `video`, `bout_id`, `analysis_range` and `source_sha256`. A registered Boutlist may supply `scale_px_per_cm` only when no calibration is present. A supplied video is checked for its actual decoded pictures and PTS; without it, nominal FPS is not described as verified timing.
-
-| Preflight case | Action |
-|---|---|
-| Complete, readable historical 2-D model or explicit 1-D intent | Preserve the model. Freeze the existing Camera policy if necessary; missing modern labels alone do not trigger model replacement |
-| Complete longitudinal intervals but no transverse scale evidence | Build a complete 2-D candidate using equal transverse scale at the first tick, retaining the longitudinal gradient; automatic publication is available when all numerical and domain checks pass without review items |
-| Ordinary clicks inside the accepted error budget, with only informational residual warnings and a complete valid mapping | Preserve the point warnings and allow automatic migration; a yellow warning alone is not a failed model |
-| Complete candidate needing a shared primary-ruler interval budget, uncertain holdout predictions or other conditional review | `needs_review`; inspect the candidate and per-ruler diagnostics, then confirm the current `approval_id`. Keep the chosen model and original clicks |
-| Missing ticks, missing declared interval lengths, corrupt matrix, conflicting clock or unidentifiable measurement space | A specific blocked/pending state; restore the missing evidence rather than overriding it with a larger uncertainty or approval token |
-| Complete Scale and Camera with only a manual Origin lacking its source observation frame | Pending by default. Explicit `publication_scope: "geometry_only"` saves final transforms with `geometry_published=true` and `analysis_ready=false`; it does not invent an Origin or valid origin-relative centimetres |
-| A saved final Camera solution covers only part of the declared window, with a valid Scale and no other invalid source IDs or Scale mapping errors | Standard analysis publication still requires review. Explicit `publication_scope: "geometry_only"` can publish an independent geometry copy, retaining all raw rows and invalid frame states; valid frames remain readable. `analysis_ready=false`; unregistered frames never become valid metric coordinates. A window with no registered frame remains unpublished |
-
-The report separates all-row status from status in the analysis window and records Camera coverage, coordinate changes, model fingerprints, source identity and an `approval_id`. Extrapolated points are counted separately. Their presence alone does not reject a complete model or convert them into in-domain observations; analysis still uses the stated domain and admission policy.
-
-For a deliberate Local field to Homography change, specify `"target_model": "homography"`, inspect the report and supply its `approval_id`. The same review mechanism accepts a complete directional-upgrade candidate requiring conditional review without `target_model`. Ordinary in-budget `noise_tolerated_ruler_observation` / `noise_tolerated_residual` warnings alone do not require manual approval. Shared interval budgets, uncertain holdouts, ambiguity and unknown review reasons still do. Approval binds the original revision, final model, Camera, clock, analysis range, click uncertainty and exclusion receipt. Changed inputs require a fresh preflight. Complete historical 2-D models are not automatically refitted.
-
-A reviewed per-click uncertainty can be supplied as `click_sigma_px` for a directional upgrade or an explicit model target. It is a justified standard deviation for one click, not a number automatically increased until a fit passes. The report and SQLite revision record the prior value, requested value and source; raw points and physical interval lengths remain unchanged. Changing uncertainty on a complete model requires an explicit model target to avoid accidental recalibration.
-
-Historical rows with picture IDs such as `-2/-1/0` before the declared window can be retained with an explicit exclusion receipt. Supply `analysis_range`, `invalid_rows_policy: "preserve_exclude_outside_analysis"` and a nonempty `invalid_rows_reason`. The original table and IDs remain intact; the receipt stores source row positions, frame IDs, count and an evidence hash. Fractional IDs inside the window or unknown IDs that cannot be located in time remain blocked. Do not guess a frame shift. Acceptance applies to the declared window.
-
-Add `--apply` to publish independently validated SQLite copies. Prefer separate preflight and publication directories: a different report cannot overwrite an earlier one. Copies include committed WAL records, preserve the entire annotation table and prior geometry, and are reopened with Scale and Camera solving disabled to compare coordinates, statuses and contracts. Reusing an existing output also checks all revision metadata and historical provenance, not merely its revision ID.
-
-`written-revisions.json` reports `publication_summary` counts for saved geometry, analysis-ready published projects, geometry-only published projects and unpublished projects. `geometry_ready` means the stated window has usable geometry and source-frame coverage. `metric_time_ready` requires verified PTS or an evidenced CFR declaration. Only both together make `analysis_ready=true`; study-specific inclusion rules still apply. Unverified nominal FPS permits saving geometry, but the project stays out of the analysis-ready registry. An apply exit code of 0 means every item was published with `analysis_ready=true` (both geometry and timing ready); 1 means review or geometry-only completion remains; 2 means a blocking error occurred.
-
-When source inspection establishes genuine CFR, the manifest can include `confirmed_cfr_fps` and nonempty `timing_evidence`. The declaration and its evidence are stored in SQLite and retain `user_confirmed_cfr` after reopening. Existing PTS takes precedence. A 50i label is not a declaration of 50 decoded pictures per second, and an average VFR rate cannot replace the source clock.
-
-To finish an Origin-only case, open the source video in the Reviewer, record or verify Origin/Hive on an identifiable picture and save its source observation frame. Do not default an unknown frame to picture 1 or replace a previously defined Hive with an arbitrary image origin. Complete Scale and Camera results remain reusable; adding this provenance does not mean the entire ruler failed.
-
-Rows without final Scale parameters are marked `excluded_needs_scale_upgrade`, not admitted to centimetre statistics. Registered CSV requires the matching sidecar, valid coordinate contract and solution identity. Replaying stored historical CSV values does not trigger fitting. Keep the original database, contract and analysis outputs when saving a new revision.
 
 #### 16.2.4.3 Determine which metrics are supported
 
@@ -240,21 +210,20 @@ Check `coordinate_dimension`, `coordinate_unit`, `metric_status` and `metric_qua
 | `1d`, `cm_along_ruler` | `registered_ruler_s_cm`, normalized by the reader to `ruler_s_cm`; along-ruler positions, signed displacement, absolute steps, speed, path length, reversals and interval duration; no 2-D area, bearing or transverse distance |
 | `pixel` | Registered or raw pixels; declare the actual space and unit and do not pool with centimetres |
 
-`ruler_datum` identifies whether the ruler zero is Origin's projection or the first tick. Group 1-D tracks by class and ID. A reversal compares two consecutive admitted along-ruler steps. `reversal_pairs` counts these opportunities; leave `reversals` missing when none exist, not zero. Mean speed is the sum of valid steps with reliable time divided by their total duration; leave it missing if there are no valid steps. `metric_status=valid` is valid within the declared domain; `extrapolated` is calculable outside that domain; do not treat `camera_unregistered`, `scale_invalid` or similar states as valid metric coordinates. `metric_quality`, e.g. `conditional_plane`, `exploratory_local_field` or `legacy_*`, describes assumptions/evidence, not a blanket exclusion rule.
+`ruler_datum` identifies whether the ruler zero is Origin's projection or the first tick. Group 1-D tracks by class and ID. A reversal compares two consecutive admitted along-ruler steps. `reversal_pairs` counts these opportunities; leave `reversals` missing when none exist, not zero. Mean speed is the sum of valid steps with reliable time divided by their total duration; leave it missing if there are no valid steps. `metric_status=valid` is valid within the declared domain; `extrapolated` is calculable outside that domain; do not treat `camera_unregistered`, `scale_invalid` or similar states as valid metric coordinates. `metric_quality`, e.g. `conditional_plane`, `exploratory_local_field`, describes assumptions/evidence, not a blanket exclusion rule.
 
 #### 16.2.4.4 Compare strict and extrapolated analysis
 
-The default includes valid in-domain points. Historical projects without an ROI default to the reference-image rectangle; Camera coverage can extend beyond it. Check the physical measurement area rather than automatically enlarging it to improve admission rates. Mathematically valid extrapolation can be used in a separate sensitivity analysis; retain its status and count. Run this example from the installed example directory with a working copy.
+The default includes valid in-domain points. Verify any undeclared ROI separately. Camera coverage can extend beyond the reference picture. Check the physical measurement area rather than automatically enlarging it to improve admission rates. Mathematically valid extrapolation can be used in a separate sensitivity analysis; retain its status and count. Follow §16.5.1 to install the example and generate the samples. Then run this code from the example directory.
 
 ~~~python
 from pathlib import Path
 from utils.readers import read_sqlite, read_csv
 
-path = Path("reviewed.sqlite")
+path = Path("inputs/demo_geometry.sqlite")
 strict = read_sqlite(path)
 expanded = read_sqlite(path, include_extrapolated=True)
-legacy = read_sqlite(path, scale_mode="saved")
-for result in (strict, expanded, legacy):
+for result in (strict, expanded):
     print(result.attrs.get("analysis_geometry_qc"))
     print(result.attrs.get("time_basis"), result.attrs.get("time_verified"))
     if "ruler_s_cm" in result:
@@ -262,20 +231,20 @@ for result in (strict, expanded, legacy):
     else:
         print(result.loc[result.point_valid, ["frame", "track_id", "x", "y"]].head())
 # Read CSV with its matching metadata JSON:
-# read_csv(Path("reviewed.csv"), metadata_path=Path("reviewed.metadata.json"))
+# read_csv(Path("inputs/demo_geometry.csv"))
 ~~~
 
-Record original/effective fingerprints, assumption source, extrapolation counts and admission denominators. Inspect coordinate differences by project, interval and metric, not just means. Keep derived and historical results in separate directories.
+Record original/effective fingerprints, assumption source, extrapolation counts and admission denominators. Inspect coordinate differences by project, interval and metric, not just means. Keep derived and source results in separate directories.
 
 The public Reader respects explicit `analysis_keep=0/false` in both 2-D and 1-D records. It retains stored coordinates but labels the rows `excluded_analysis_keep`, excluding them from `point_valid` and the admitted denominator.
 
 #### 16.2.4.5 Reference markers, FOV and time-dependent metrics
 
-Targets and Hive/other reference markers use the single Origin. `target_global - reference_global` gives a relative vector; its norm is distance. Bearing may use global +X or an optional reference direction, which does not establish another coordinate system. Project actual visible image boundaries through the same Camera, Scale and Origin mapping as tracks; report visible footprint and the part inside the measurement domain separately. Local field/legacy areas describe their fitted coordinate charts. If boundary, interior or inverse checks fail, mark affected footprint metrics missing. Use the same footprint for boundary distance and clipped Voronoi cells, including holes and disconnected components.
+Targets and reference markers use the single Origin. `target_global - reference_global` gives a relative vector; its norm is distance. Bearing may use global +X or an optional reference direction, which does not establish another coordinate system. Project actual visible image boundaries through the same Camera, Scale and Origin mapping as tracks; report visible footprint and the part inside the measurement domain separately. Local field areas describe their fitted coordinate charts. If boundary, interior or inverse checks fail, mark affected footprint metrics missing. Use the same footprint for boundary distance and clipped Voronoi cells, including holes and disconnected components.
 
-When the source video has a verified picture index, Save and Save as record the decoded-picture PTS and a source fingerprint even with Camera off. Use those PTS in `geometry_time_us` and check `timeline.timestamp_source`. The reader reports conflicts between exact indexes or their source fingerprints. For an older registered CSV, a verified clock can update timestamps independently of the coordinate definition. Historical `fps_derived` is based on nominal FPS, not necessarily reliable real time: 50i fields/s are not decoded pictures/s, and average VFR rate does not replace PTS. Verify the source timebase before interpreting thresholds in physical seconds. Camera unregistered/source-fallback frames retain raw pixels but no registered centimetres. Split continuous distance and speed at invalid intervals; label any explicit interpolation. See §16.2.3 and §16.3 for windows and denominators.
+When the source video has a verified picture index, Save and Save as record the decoded-picture PTS or equivalent exact cadence and a source fingerprint even with Camera off. Use the saved clock in `geometry_time_us` and check `timeline.timestamp_source`. The reader reports conflicts between exact indexes or their source fingerprints. For a registered CSV, a verified clock can update timestamps independently of the coordinate definition. `fps_derived` is based on nominal FPS, not necessarily reliable real time: 50i fields/s are not decoded pictures/s, and average VFR rate does not replace PTS. Verify the source timebase before interpreting thresholds in physical seconds. Camera unregistered/source-fallback frames retain raw pixels but no registered centimetres. Split continuous distance and speed at invalid intervals; label any explicit interpolation. See §16.2.3 and §16.3 for windows and denominators.
 
-If the source has been independently confirmed to have a constant 25 decoded pictures/s, use `read_sqlite(path, assume_cfr=True, fps=25)` (likewise for CSV) to correct the nominal rate. The contract records `user_confirmed_cfr`; the source file is unchanged, and PTS takes precedence. Do not reuse 25 for other sources or VFR. `rate_verified=false` marks nominal time that still needs verification. This corrects the analysis clock, not the saved Camera fit; review Camera separately when its recovery thresholds depend on time.
+Follow the timing checks in the analysis example below. Changing timing evidence does not refit Camera motion.
 
 ## 16.3 Preprocess and identify valid observations
 
@@ -380,13 +349,14 @@ A latency to first entry or first action requires a defined start condition and 
 
 ### 16.5.1 Example analysis and statistics project
 
-Download `AnnotationReviewer-analysis-example.zip` from the matching Reviewer release and open the extracted `analysis_example` directory. You can also use `examples/analysis_example` from that release's tag in the public trial channel. Keep the complete example, including `backend/`, together. Use Python 3.11 or later. [Public trial channel releases](https://github.com/trhy123/annotation-reviewer-release/releases)
+Download `AnnotationReviewer-analysis-example.zip` from the matching Reviewer release and open the extracted `analysis_example` directory. You can also use `examples/analysis_example` from that release's tag in the public trial channel. Keep the complete example, including `utils/`, together. Use Python 3.11 or later. [Public trial channel releases](https://github.com/trhy123/annotation-reviewer-release/releases)
 
 | Path | Purpose |
 | --- | --- |
-| `README.md`, `README_zh.md`, `ANALYSIS_GUIDE.md`, `ANALYSIS_GUIDE_zh.md` | English and Chinese quick starts and full guides to readers, metrics, and statistics. |
+| `README.md`, `README_zh.md`, `ANALYSIS_GUIDE.md`, `ANALYSIS_GUIDE_zh.md` | Bilingual quick start and integration guide. |
 | `requirements.txt` | Dependencies of the example scripts and regression tests. |
-| `backend/pyproject.toml`, `backend/src/` | Shared backend build and dependency settings, installable module sources, and their release manifest. |
+| `utils/backend.py`, `utils/_release.json` | Load adjacent modules and check API version and file hashes. |
+| `utils/annotation_geometry.py`, `utils/analysis_clock.py` | Apply saved geometry and timing using adjacent Scale, Camera, marker and measurement-domain modules. |
 | `boutlist.csv`, `analysis_config.json` | Input paths and frame windows, and unit-specific thresholds and resource limits. |
 | `generate_demo.py`, `demo_geometry.py` | Generate synthetic inputs and check the geometry, timing, and measurements against known values. |
 | `analyze_samples.py`, `aggregate_statistics.py` | Analyze a batch with one or more workers and summarize a completed run. |
@@ -394,12 +364,12 @@ Download `AnnotationReviewer-analysis-example.zip` from the matching Reviewer re
 | `utils/`, `tests/` | Reusable reading and metrics utilities and the regression tests. |
 | `inputs/`, `output/` | Directories created locally for synthetic inputs and run results. |
 
-`pyproject.toml` tells `pip` how to build the backend, which Python versions it supports, and which libraries it needs. A `.whl` is the prebuilt installable backend. To use it, replace the first command below with `python -m pip install "path/to/the-downloaded-file.whl" -r requirements.txt`, using the actual filename from the same release. The example scripts and synthetic generator are in the ZIP. The example follows the Reviewer release, and the backend's wheel version and source commit identify the installed backend.
+The example imports geometry, time and reader modules from `utils/` after installing the requirements. For a separate client that imports `ar_analysis_geometry` directly, install the matching optional wheel with `python -m pip install "path/to/downloaded-file.whl"` in that environment.
 
 Run these commands in the example directory with your project's Python interpreter.
 
 ```bash
-python -m pip install ./backend -r requirements.txt
+python -m pip install -r requirements.txt
 python generate_demo.py
 python demo_geometry.py
 python analyze_samples.py --workers 1
@@ -415,15 +385,15 @@ Each analysis prints a new `output/run_*/` directory. Statistics uses the latest
 | --- | --- |
 | `demo_pause.csv` and its sidecar | A stop followed by movement. The source time column has explicit synthetic timing evidence. |
 | `demo_gap.sqlite` | Frame 5 is repaired and labelled. The gap at frames 9–11 remains separate. |
-| `demo_geometry.sqlite` | Saved affine Scale, translating/rotating/rescaling Camera, Origin, Hive alias and an independent beacon. Variable picture PTS take precedence over the nominal 50 FPS. Six of eight positions are admitted and contribute three steps, 11 cm in 0.20 s at 55 cm/s. |
+| `demo_geometry.sqlite` | Saved affine Scale, translating/rotating/rescaling Camera, Origin and an independent beacon. Variable picture PTS take precedence over the nominal 50 FPS. Six of eight positions are admitted and contribute three steps, 11 cm in 0.20 s at 55 cm/s. |
 | `demo_geometry.csv` and its sidecar | A registered export of the same geometry case. Check it with `python demo_geometry.py --input inputs/demo_geometry.csv`. Include only one representation of this case in a statistical run. |
-| `demo_ruler.sqlite` | Explicit ruler-only coordinates give 3 cm travelled and one reversal. The nominal clock supplies no duration or speed. |
+| `demo_ruler.sqlite` | Explicit ruler-only coordinates give 3 cm travelled and one reversal. Assuming original speed at a constant 50 fps gives 0.04 s and 75 cm/s. |
 
 The geometry verifier also checks the independently specified beacon distances, full reference-frame image footprint (384 cm²) and its intersection with the measurement domain (168 cm²). The tests disable Scale and Camera fit entry points during readback and compare both file formats with the independent truth file. The generator builds synthetic annotations and a synthetic picture clock, so the exercise does not require a source video.
 
 ### 16.5.2 Reuse the reader and choose eligible metrics
 
-Copy `utils/` into a project, install the shared backend from the same release, and install the dependencies from `requirements.txt`. Use the saved Camera and Scale result for registration. Define your study's regions, behavioural metrics and statistical units on that coordinate contract.
+Copy the entire `utils/` directory and install the dependencies in `requirements.txt`. Keep study-specific analysis and statistics outside this directory. Replace it as a unit on update, check for changed dependencies and record the module fingerprint for each run.
 
 ```python
 from utils import assign_segments, calculate_kinematics, load_trajectory
@@ -431,7 +401,7 @@ from utils import assign_segments, calculate_kinematics, load_trajectory
 points = load_trajectory("inputs/demo_geometry.sqlite")
 contract = points.attrs["metadata"]["metric_coordinate_contract"]
 print(contract["coordinate_dimension"], contract["coordinate_unit"])
-print(points.attrs["time_basis"], points.attrs["time_verified"])
+print(points.attrs["time_basis"], points.attrs["time_available"], points.attrs["time_verified"])
 print(points["analysis_admission"].value_counts())
 
 # This is a 2-D example. Segmentation retains all source rows and their boundaries.
@@ -439,22 +409,35 @@ steps = calculate_kinematics(assign_segments(points, max_gap_s=0.15))
 print(steps[["frame", "step_distance", "step_dt_s", "speed"]])
 ```
 
-For an explicit ruler, use `ruler_s_cm` and the along-ruler step columns. For uncalibrated data use the declared pixel coordinates. Read `analysis_time_s` for verified positions on the source clock. A nominal `time_s` can remain available for inspection. Use `time_evidence` in the metadata sidecar or reader call to document a separately verified external seconds column. Use `assume_cfr=True, fps=<verified picture rate>` only for known decoded-picture cadence. The example leaves second-based metrics blank without verified time.
+For an explicit ruler, use `ruler_s_cm` and the along-ruler step columns. For uncalibrated data use the declared pixel coordinates.
 
-Review `point_valid` and the admission counts before computing metrics. Explicit exclusions, unregistered or unsupported geometry and duplicate identities split links. The pixel gap repair uses verified time, a frame bound and a duration bound. Registered rows need individually verified geometry and the example retains their gaps. Set thresholds for each coordinate unit in `analysis_config.json` under `by_unit`.
+**From annotations to experimental time**
+
+1. Inspect the playback clock under File → Time. The saved `geometry_timeline` reports one-based decoded order, `decoded_picture_count`, dimensions, provenance and the available sampled video fingerprint. SHA-256 covers file size and up to 64 KiB at three offsets. Moving the file does not change its identity. A rational `decoded_fps` is used only when it reproduces every decoded microsecond. Otherwise the clock keeps zero-based `pts_us`. Look for the first timestamp in `first_pts_s`, stream time base and rates in `stream.time_base`, `avg_frame_rate`, and `r_frame_rate` when available. An available `end_us` marks the edge after the last picture.
+2. **Original speed** is the default. The non-modal Time dialog is optional. Playback uses saved PTS or decoded constant cadence first. With only a positive FPS, assume constant spacing at that rate. Constant cadence and recording speed are independent. Set a time factor for slow motion. An optional rate and its supporting notes are stored in `cfr_confirmation`. Routine analysis uses SQLite and the boutlist.
+3. `experiment_time.mode` accepts `original`, `fixed`, `mapped` or `unknown`. Multiply playback elapsed time by `factor` for experimental elapsed time. For 100 fps acquisition played frame for frame at 25 fps, use 0.25. A per-picture mapping can use `{"experiment_us":[0,10000,30000],"source_frames":[1,2,4]}`. For a piecewise linear map use `{"knots":[[1,0],[51,500000],[101,1500000]]}`. Each knot gives the one-based picture number and experimental microseconds. Include both ends and interpolate by frame within each segment. Record `source_frames` after subsampling and `duration_preserved` for transcoding. Verify timing independently of those descriptors. To include the final picture, supply the mapped terminal edge `experiment_end_us` in microseconds, strictly after its start. Playback CFR describes file time. Capture is the acquisition rate. At 100 fps capture and 25 fps playback, one playback second represents 0.25 experiment seconds.
+4. Use `playback_time_s` for playback. When `attrs["time_available"]` is true, compute durations and speed with `analysis_time_s`. Choosing Unknown or lacking a usable clock leaves spatial results available and seconds blank. `rate_verified` describes playback evidence and `time_verified` describes experimental timing evidence. Neither is required for calculation. Inspect `assumed_cfr`, `assumed_original` and `fps_differs` in `time_diagnostics`. External `time_s` or `timestamp_s` columns may include optional `time_evidence`.
+5. Optionally supply `confirmed_fps,frame_origin,time_evidence,fps_override_reason` per manifest row. With any of these columns present, blank rows do not inherit batch clock settings. For documented original-speed CFR use `read_sqlite(path, assume_cfr=True, fps=25, frame_origin=1, time_evidence="Acquisition log confirms native 25 fps")`. An override reason is optional. Saved PTS take priority. Resolve conflicting fingerprints, dimensions, confirmed rates and frame numbering before analysis.
+6. Scale, Camera and Origin checkboxes record optional reviews and fingerprints in `geometry_review_states`. Analysis accepts unchecked settings. Review fields still applies when saving. Check for missing, duplicated and prematurely ending tracks. Missing observations do not count as rest. The inclusive window 1000–2500 has 1501 pictures and 1500 intervals.
+7. Estimated copies carry `geometry_timeline.frame_mapping = provisional`. The reader reports `time_diagnostics.provisional_frames`. Use the reconciled file for final analyses.
+8. A directed Origin sets `axes = origin_direction` and `origin_axis_rotation` in the 2D geometry contract. Coordinate components and bearings change with the axes. Source pixels and Euclidean distances stay unchanged.
+
+Review `point_valid` and the admission counts before computing metrics. Explicit exclusions, unregistered or unsupported geometry and duplicate identities split links. The pixel gap repair uses available time, a frame bound and a duration bound. Registered rows need individually verified geometry and the example retains their gaps. Set thresholds for each coordinate unit in `analysis_config.json` under `by_unit`.
 
 ### 16.5.3 Run batches and trace results
 
-Copy the example to a fresh directory for your data and keep the original inputs. In `boutlist.csv`, give each sample a unique `sample_id` and its `annotation_file` relative to the manifest, or use an absolute path. Optional `metadata_file` names its matching sidecar. `first_frame` and `last_frame` are inclusive source-picture numbers. Choose a different manifest, configuration or destination with `--manifest`, `--config` and `--output`. For a failed batch, correct the issue and rerun the intended manifest into a new run; the statistics command requires a complete run.
+Copy the example to a fresh directory for your data and keep the original inputs. In `boutlist.csv`, give each sample a unique `sample_id` and its `annotation_file` relative to the manifest, or use an absolute path. Optional `metadata_file` names its matching sidecar. `first_frame` and `last_frame` are inclusive source-picture numbers. Choose a different manifest, configuration or destination with `--manifest`, `--config` and `--output`.
+
+Select the exact run with `python aggregate_statistics.py --run-dir output/run_xxx`. Full summaries require all samples. Add `--allow-partial` to inspect successful samples in `statistics_partial/`. The CSV files carry a `partial` flag and `status.json` lists failures. Summaries group by dimension and unit, average tracks within each sample, then summarize samples. The study design determines independent individuals and treatment replicates.
 
 Choose workers from measured peak memory and available cores. The example uses separate SQLite readers and output directories with one computation thread per worker. Compare one and two workers on a representative set before scaling up.
 
 | Output | What to audit |
 | --- | --- |
 | `run_manifest.json` and `sample_manifest.json` | Input hashes, backend version and fingerprint, configuration, input and valid row counts, spatial/timed interval counts, and the saved geometry and timing evidence. |
-| `processed_trajectory.csv` | Raw and used positions, exclusion/repair status, segment, verified time and available steps. |
+| `processed_trajectory.csv` | Raw and used positions, exclusion/repair status, segment, analysis time and available steps. |
 | `individual_summary.csv` | Metrics and denominators per track within each sample. |
-| `quality_control.csv`, `movement_bouts.csv`, `zone_occupancy.csv` | Quality and movement reports for 2-D or pixel inputs. Zone durations require configured zones and verified time. |
+| `quality_control.csv`, `movement_bouts.csv`, `zone_occupancy.csv` | Quality and movement reports for 2-D or pixel inputs. Zone durations require configured zones and available time. |
 | `statistics/` | Track summaries, equal-weight sample means and descriptive metrics by dimension and unit. Check `__n_tracks`, `count`, `samples_total` and `samples_missing`. Blank numeric cells indicate missing values. |
 
 ## 16.6 Validate and document the method

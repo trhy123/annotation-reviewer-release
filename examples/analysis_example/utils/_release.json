@@ -1,0 +1,27 @@
+{
+  "api_version": 2,
+  "files": {
+    "__init__.py": "cbcc6099d0675296bd6309bbe68e09665fab8d2a9461be97a89d96f52b5f9f75",
+    "analysis_clock.py": "f0629bfbcb052155a6066da4c92b33f742be9ffb8b39d043bd16ea34c54aa3f1",
+    "annotation_geometry.py": "4d416a9077606a4fece0d56a160e444dfc2d9a45f6d5d1acbfb146264ba2035f",
+    "backend.py": "5eef9f746e770993e9ef29e86ea536ac495b4c90ea3df6d8ce70122553be4c32",
+    "camera_geometry.py": "fd3fdcce4fa452d297dffa836d93bf4912e2321c7bc400c48f12ee3811ea9a35",
+    "camera_solution.py": "63c766e0b44eeeb5183712d09595638c0b6ea3eede7c3ee685a1c1e9487205ba",
+    "demo_io.py": "62910592c6901df96f5ffd03280a1b1190e93d1a85741c6307fb2ef153118b3d",
+    "direction.py": "3126383740d3a49e11fa1f07e0ebe2e7f4c5a938c517942cd8ab1becf4b217a6",
+    "markers.py": "b4b01465781102923812dfc8eb5a1a2dcf2fee3253caef57d3b0d67a7ca85f40",
+    "metric_footprint.py": "8b87d3921f548c7f4b2ee2212be518bf6f0b7d471dbe46bd56a791233858ac28",
+    "migration_rows.py": "fa620cd57a0776104d7271d2dfcc75b38f0d92a789091ffcd847b335c14be38f",
+    "movement.py": "c7173a96901db44e811cc0b48bdf04abd47e79a41a97fb5e10d75f471db4e041",
+    "preprocessing.py": "c0f8da6a269895a795558dfb2e3d6d4c91dd74ccd406c1fa0183765a08f664d9",
+    "qc.py": "5434f7ee267503ffdeda7546ce7339f10dc19a511c384586a7cef6e43b7aa33d",
+    "readers.py": "9003605d4585c24de5f7af0a0096c3edb7053968e461564b580b8d9d35e39584",
+    "runtime.py": "f926eaedfa325c9f5c44493200a92e73a67b547e75d702b433d7b907affc9ac5",
+    "scale_binding.py": "adeb0c8122472a20b0fa2dca6b35f8c697853c5d1edcf0fe02d9a98ce1baefbf",
+    "scale_calibration.py": "e42ecd3dc73ddb139d818847428f1e95a2887d8d8fd212918e36eaa6c9975da9",
+    "spatial.py": "6cbc008f19f249303de9f4a2cf2d1e0363ab3681b725c4ed004ff66fa4a87a6c"
+  },
+  "layout": "utils",
+  "sha256": "ec63f02669b6f5b471d318a8f6eae66e22186c3f43f766b8e320a1f99d976d2e",
+  "version": "2.0.0"
+}

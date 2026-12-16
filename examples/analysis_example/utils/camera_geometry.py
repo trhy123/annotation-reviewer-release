@@ -10,8 +10,12 @@ import numpy as np
 
 
 CAMERA_MODE_MIN_POINTS = {"translation": 1, "similarity": 2, "affine": 3, "perspective": 4}
-CAMERA_ENGINE_V1 = 'reviewer-integer-v1'
-CAMERA_ENGINE_V2 = 'reviewer-float-v2'
+INTEGER_CAMERA = 'reviewer-integer-v1'
+FLOAT_CAMERA = 'reviewer-float-v2'
+# Preserve imports used by external clients.
+CAMERA_ENGINE_V1 = INTEGER_CAMERA
+CAMERA_ENGINE_V2 = FLOAT_CAMERA
+CANVAS_PADDING_PX = 4
 LEGACY_REVIEW_POLICY = 'roi-reviewed-auto-v1'
 PREVIOUS_FRAME_REVIEW_POLICY = 'roi-reviewed-auto-v2'
 PREVIOUS_KEYFRAME_REVIEW_POLICY = 'roi-reviewed-auto-v3'
@@ -451,7 +455,7 @@ def projection_domain_mask(matrices, polygon):
                 & (denominator * sign > 1e-6 * scale).all(axis=1))
 
 
-def expanded_motion_bounds(inverses, width, height, *, include_reference=True, whole_polygons=False, pad=4,
+def expanded_motion_bounds(inverses, width, height, *, include_reference=True, whole_polygons=False, pad=CANVAS_PADDING_PX,
                            max_pixels=None):
     """Return padded integer bounds around the inverse-warped video corners."""
     corners = np.array([[0, 0, 1], [width, 0, 1], [width, height, 1], [0, height, 1]], dtype=float)
@@ -810,15 +814,15 @@ def saved_camera_motion(payload, *, engine_version=None):
     Inputs are source pixels and one-based decoded frame numbers. Matrices map
     the established reference pixels to source pixels at the requested frames.
     """
-    if engine_version not in (None, CAMERA_ENGINE_V1, CAMERA_ENGINE_V2):
+    if engine_version not in (None, INTEGER_CAMERA, FLOAT_CAMERA):
         raise ValueError(f'Unsupported Camera engine {engine_version!r}')
-    stored = payload.get('geometry_engine_version', CAMERA_ENGINE_V1)
-    if stored not in (CAMERA_ENGINE_V1, CAMERA_ENGINE_V2):
+    stored = payload.get('geometry_engine_version', INTEGER_CAMERA)
+    if stored not in (INTEGER_CAMERA, FLOAT_CAMERA):
         raise ValueError(f'Unsupported saved Camera engine {stored!r}')
     version = engine_version or stored
     wrapped = 'keyframes' in payload or 'enabled' in payload
     if wrapped and not payload.get('enabled', True):
-        return TrailCameraMotion(version, [], {}, 1., floating=version == CAMERA_ENGINE_V2)
+        return TrailCameraMotion(version, [], {}, 1., floating=version == FLOAT_CAMERA)
     keyframes = payload.get('keyframes', {}) if wrapped else payload
     mode = payload.get('model', 'auto') if wrapped else 'auto'
     threshold = float(payload.get('threshold', 1.)) if wrapped else 1.
@@ -837,13 +841,13 @@ def saved_camera_motion(payload, *, engine_version=None):
             if not np.isfinite(xy).all():
                 raise ValueError(f'Invalid Camera anchor at frame {frame}')
             frames.append(frame)
-            points.append(tuple(xy if version == CAMERA_ENGINE_V2 else np.rint(xy)))
+            points.append(tuple(xy if version == FLOAT_CAMERA else np.rint(xy)))
     if not any(frames for frames, _ in samples) and payload:
         raise ValueError('Camera compensation is enabled without anchor evidence')
     review = normalize_camera_review(payload.get('review'))
     if review and review['policy'] in FRAME_REVIEW_POLICIES:
         review['empty_frames'] = [frame for frame, slots in observations if not any(p is not None for p in slots[:count])]
-    if review is not None and version != CAMERA_ENGINE_V2:
+    if review is not None and version != FLOAT_CAMERA:
         raise ValueError('Camera review requires subpixel geometry')
-    return TrailCameraMotion(version, samples, {}, threshold, mode, floating=version == CAMERA_ENGINE_V2,
+    return TrailCameraMotion(version, samples, {}, threshold, mode, floating=version == FLOAT_CAMERA,
                              review=review, reference_frame=payload.get('geometry_reference_frame'))

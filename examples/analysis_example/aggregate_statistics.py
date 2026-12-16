@@ -11,6 +11,7 @@ from analyze_samples import METRICS, PROJECT, RULER_METRICS
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir", type=Path)
+    parser.add_argument("--allow-partial", action="store_true", help="Summarize successful samples and flag omissions.")
     args = parser.parse_args(argv)
     run = args.run_dir
     if run is None:
@@ -21,11 +22,13 @@ def main(argv=None):
     manifest = json.loads((run / "run_manifest.json").read_text(encoding="utf-8"))
     samples = manifest["extra"]["samples"]
     failed = [sample["sample_id"] for sample in samples if sample["error"]]
-    if not samples or failed:
+    if len(failed) == len(samples) or (failed and not args.allow_partial):
         parser.error(f"Incomplete run. Check run_manifest.json. Failed samples: {', '.join(failed) or '(no samples)'}.")
 
     tables = []
     for sample in samples:
+        if sample["error"]:
+            continue
         sample_id = sample["sample_id"]
         path = run / sample_id / "individual_summary.csv"
         table = pd.read_csv(path, dtype={"sample_id": str, "track_id": str})
@@ -36,9 +39,13 @@ def main(argv=None):
                 {"cm": "2d", "pixel": "pixel", "px": "pixel", "pixel_only": "pixel", "cm_along_ruler": "1d"})
         tables.append(table)
 
-    output = run / "statistics"
+    output = run / ("statistics_partial" if failed else "statistics")
     output.mkdir(exist_ok=True)
     observations = pd.concat(tables, ignore_index=True)
+    status = dict(partial=bool(failed), requested=len(samples), included=len(tables),
+                  failures=[sample for sample in samples if sample["error"]])
+    (output / "status.json").write_text(json.dumps(status, indent=2), encoding="utf-8")
+    observations["partial"] = bool(failed)
     observations.to_csv(output / "track_summaries.csv", index=False)
     means, summaries = [], []
     keys = ["coordinate_dimension", "coordinate_unit"]
@@ -58,8 +65,8 @@ def main(argv=None):
                          coordinate_dimension=dimension, coordinate_unit=unit))
 
     if means:
-        pd.concat(means, ignore_index=True).to_csv(output / "sample_means.csv", index=False)
-        pd.concat(summaries, ignore_index=True).to_csv(output / "descriptive_summary.csv", index=False)
+        pd.concat(means, ignore_index=True).assign(partial=bool(failed)).to_csv(output / "sample_means.csv", index=False)
+        pd.concat(summaries, ignore_index=True).assign(partial=bool(failed)).to_csv(output / "descriptive_summary.csv", index=False)
     else:
         pd.DataFrame(columns=["sample_id", *keys, "tracks_total"]).to_csv(output / "sample_means.csv", index=False)
         pd.DataFrame(columns=["metric", "count", "mean", "std", "median", "min", "max",

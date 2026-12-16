@@ -65,8 +65,8 @@
 | Alt + C | Changes selected targets to the next class cyclically, following class editing scope and confirmation rules |
 | M | On any Edit subpage, enters the active ID as Merge target; if a target exists, appends it to the source set |
 | N | On any Edit subpage, removes selected active IDs present in the current frame from Merge Source; does not merge |
-| Alt + L | Cycles through the interface languages in list order |
-| Alt + T | Switches between Light and Dark. From Follow system, switches to Light |
+| Alt + L | Cycles through interface languages in the main window and dialogs |
+| Alt + T | Switches between Light and Dark in the main window and dialogs. From Follow system, switches to Light |
 | Alt + left-click | Immediately marks the current frame manually in the image, retaining the session, Track ID, and templates; releasing Alt does not commit the segment |
 | Alt + Shift + left-click | Selects a template in the image and switches to Track Motion; Run Auto is then started manually |
 | Ctrl + Alt (held) | After entering manual marking, continuously specifies positions from the mouse, stepping frames according to Speed and Tracking Reverse; releasing either key pauses |

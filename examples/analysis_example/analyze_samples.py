@@ -39,10 +39,12 @@ def write_sample_manifest(folder, sample, annotation, sidecar, start, end, confi
         "camera_solution_status", "scale_status", "frame_domain",
     ) if key in contract}
     timeline = contract.get("timeline", {})
-    time_verified = points.attrs.get("time_verified", points.attrs["time_basis"] == "pts")
+    time_available = points.attrs["time_available"]
     write_manifest(folder / "sample_manifest.json", inputs=inputs, config=config,
                    extra=dict(sample_id=sample, time_basis=points.attrs["time_basis"],
-                              time_verified=time_verified, time_evidence=points.attrs.get("time_evidence"),
+                              time_diagnostics=points.attrs.get("time_diagnostics"),
+                              time_available=time_available, time_verified=points.attrs["time_verified"],
+                              time_evidence=points.attrs.get("time_evidence"),
                               timeline={key: timeline[key] for key in ("decoded_picture_count", "end_us", "fps",
                                         "timestamp_source", "cfr_confirmation") if key in timeline},
                               coordinate_unit=unit, coordinate_dimension=dimension, distance_columns=list(distance_columns),
@@ -58,9 +60,11 @@ def analyze_sample(task):
     sample, annotation, sidecar, start, end, run_dir, config = task
     points = load_trajectory(annotation, sidecar, assume_cfr=config.get("assume_cfr", False),
                              fps=config.get("fps"), frame_origin=config.get("frame_origin"),
-                             time_evidence=config.get("time_evidence"),
-                             include_extrapolated=config.get("include_extrapolated", False),
-                             scale_mode=config.get("scale_mode", "analysis_compatibility"))
+                             time_evidence=config.get("time_evidence"), fps_override_reason=config.get("fps_override_reason"),
+                             include_extrapolated=config.get("include_extrapolated", False))
+    metadata = points.attrs.get("metadata", {})
+    start = metadata.get("analysis_start_frame") if start is None else int(start)
+    end = metadata.get("analysis_end_frame") if end is None else int(end)
     points["sample_id"] = sample
     if start is not None:
         points = points[points["frame"] >= start]
@@ -69,7 +73,7 @@ def analyze_sample(task):
     if points.empty:
         raise ValueError("No annotation rows in the selected window.")
     input_rows = len(points)
-    time_verified = points.attrs.get("time_verified", points.attrs["time_basis"] == "pts")
+    time_available = points.attrs["time_available"]
     geometry_qc = (points.analysis_admission.value_counts().to_dict() if 'analysis_admission' in points else {})
     unit = points["coordinate_unit"].iloc[0]
     if unit == 'cm_along_ruler':
@@ -78,7 +82,7 @@ def analyze_sample(task):
         tracks = points.groupby(identity, dropna=False)
         cut = tracks.cumcount().eq(0)
         clock = 'analysis_time_s' if 'analysis_time_s' in points else 'time_s'
-        if time_verified:
+        if time_available:
             duration = tracks[clock].diff()
             gap_limit = config.get("segment_gap_s", np.inf)
             cut |= duration.le(0) | duration.gt(gap_limit + 1e-12)
@@ -129,18 +133,18 @@ def analyze_sample(task):
     points = flag_outliers(points, max_speed=max_speed, max_gap_s=segment_gap)
     if config.get("exclude_isolated_outliers", False):
         points.loc[points.qc_outlier_reason.eq("isolated_excursion"), "point_valid"] = False
-    if time_verified and config["max_gap_frames"] > 0 and 'camera_frame_status' not in points:
-        points = interpolate_short_gaps(points, max_gap_s=config["max_gap_s"],
+    if time_available and config["max_gap_frames"] > 0 and 'camera_frame_status' not in points:
+        points = interpolate_short_gaps(points, max_gap_s=config.get("max_gap_s", segment_gap),
                                         max_gap_frames=config["max_gap_frames"], max_speed=max_speed)
     points = assign_segments(points, max_gap_s=segment_gap)
     points["point_valid"] = points.segment_id.ge(0)
     columns = ("x", "y")
-    if time_verified and config.get("smooth_sigma_s"):
+    if time_available and config.get("smooth_sigma_s"):
         points = smooth_tracks(points, sigma_s=config["smooth_sigma_s"])
         columns = ("x_smooth", "y_smooth")
     points = calculate_kinematics(points, coordinate_columns=columns)
     radius = config.get("stationary_radius")
-    if time_verified and radius is not None:
+    if time_available and radius is not None:
         points = classify_stationary(points, radius=radius, min_duration_s=config["stationary_min_duration_s"],
                                      exit_radius=config.get("stationary_exit_radius"), columns=columns)
     else:
@@ -186,7 +190,7 @@ def analyze_sample(task):
             folder / "individual_summary.csv", index=False)
         pd.DataFrame([{"stage": "input", **input_qc},
                       {"stage": "processed", **quality_report(points)}]).to_csv(folder / "quality_control.csv", index=False)
-        if time_verified and (zones := config.get("radial_zones")):
+        if time_available and (zones := config.get("radial_zones")):
             zone_occupancy(points, center=zones["center"], zones=zones["zones"], columns=columns).to_csv(
                 folder / "zone_occupancy.csv", index=False)
         write_sample_manifest(folder, sample, annotation, sidecar, start, end, config, points, unit=unit,
@@ -229,12 +233,14 @@ def main(argv=None):
     tasks = []
     for sample, row in zip(samples, rows.to_dict("records")):
         directory = args.manifest.resolve().parent
-        start = int(row["first_frame"]) if row.get("first_frame") else None
-        end = int(row["last_frame"]) if row.get("last_frame") else None
-        if start is not None and end is not None and start > end:
-            parser.error(f"{sample}: first_frame is after last_frame.")
         sidecar = _resolve(row["metadata_file"], directory) if row.get("metadata_file") else None
-        tasks.append((sample, _resolve(row["annotation_file"], directory), sidecar, start, end, run_dir, config))
+        settings = config.copy()
+        if any(key in row for key in ("confirmed_fps", "time_evidence", "frame_origin", "fps_override_reason")):
+            settings.update(assume_cfr=bool(row.get("confirmed_fps")), fps=row.get("confirmed_fps") or None,
+                            frame_origin=row.get("frame_origin") or None, time_evidence=row.get("time_evidence") or None,
+                            fps_override_reason=row.get("fps_override_reason") or None)
+        tasks.append((sample, _resolve(row["annotation_file"], directory), sidecar,
+                      row.get("first_frame") or None, row.get("last_frame") or None, run_dir, settings))
     results = run_process_tasks(analyze_sample, tasks, max_workers=min(workers, len(tasks)), inner_threads=1)
     statuses = [{"sample_id": task[0], "rows": result.get("result"), "error": result.get("error", "")}
                 for task, result in zip(tasks, results)]

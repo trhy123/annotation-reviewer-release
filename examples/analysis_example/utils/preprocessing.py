@@ -183,7 +183,7 @@ def assign_segments(df, *, max_gap_s=0.1):
         dt = np.diff(t)
         df_frame = np.diff(g["frame"].to_numpy(float, na_value=np.nan))
         separated = ~valid[:-1] | (df_frame != 1) | link_breaks(g).to_numpy()[1:]
-        if g.attrs.get("time_verified", np.isfinite(t).any()):
+        if g.attrs.get("time_available", np.isfinite(t).any()):
             separated |= ~np.isfinite(dt) | (dt <= 0) | (dt > max_gap_s + 1e-12)
         cut = np.r_[True, separated] & valid
         ids = np.cumsum(cut) - 1 + next_id

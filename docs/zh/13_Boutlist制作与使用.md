@@ -66,7 +66,7 @@ Display → Boutlist fields 仅保留两个编辑入口、启用数量摘要及�
 | analysis_start_frame / analysis_end_frame | 包含两端的视频分析范围 |
 | capture_frame | 成功捕获参考帧 |
 | nest_x_px / nest_y_px | 巢门口像素坐标摘要，与程序的 Hive 信息对应 |
-| hive_reference_frame | Hive／Axis 原点实际放置帧 |
+| hive_reference_frame | Hive 标记的观测帧 |
 | scale_px_per_cm | 简短的代表性 px/cm |
 | victim_id_at_capture / captor_id_at_capture | 被捕蜜蜂与得手胡蜂的已核对身份 |
 | left_censored | 真实互动起点早于可用分析画面 |

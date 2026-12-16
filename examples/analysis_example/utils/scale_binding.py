@@ -51,6 +51,9 @@ the original clicks. No input, saved fingerprint or calibration is mutated.
             for original, observation in zip(points, raw):
                 if not isinstance(observation, dict) or isinstance(observation.get('frame'), bool):
                     return None
+                # A reprojection into this picture is not a click in this picture.
+                if observation.get('derived') == 'reprojection':
+                    return None
                 try:
                     observed_frame = float(observation.get('frame'))
                     source = np.asarray(observation.get('source_px'), dtype=float)

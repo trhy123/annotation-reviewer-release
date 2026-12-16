@@ -19,8 +19,8 @@ def test_csv_reader_sidecar(tmp_path):
     p=tmp_path/"a.csv"
     pd.DataFrame({"frame":[1,2],"track_id":[7,7],"x":[10,11],"y":[20,21],"w":[3,3],"h":[4,4]}).to_csv(p,index=False,encoding="utf-8-sig")
     p.with_suffix(".metadata.json").write_text(json.dumps({"fps":10,"frame_numbering":"decoded_order_1_based","coordinate_format":"xywh_center_pixels"}))
-    assert load_trajectory(p).time_s.isna().all()
-    d=load_trajectory(p, assume_cfr=True)
+    assert load_trajectory(p).time_s.tolist()==[0.,.1]
+    d=load_trajectory(p, assume_cfr=True, time_evidence='native synthetic rate')
     assert d.time_s.tolist()==[0.,.1]
     assert d.coordinate_unit.iloc[0]=="pixel"
     assert d.x_raw.tolist()==[10,11]
@@ -89,7 +89,7 @@ def test_sqlite_reader_is_read_only_and_uses_dynamic_columns(tmp_path):
     before=p.read_bytes()
     d=load_trajectory(p)
     assert d.track_id.tolist()==["3","3"]
-    assert d.time_s.isna().all()  # fps alone does not establish SQLite frame origin
+    assert d.time_s.tolist() == [0., .1] and not d.attrs['time_verified']
     assert p.read_bytes()==before
 
 
@@ -107,12 +107,12 @@ def test_process_runner_keeps_order_and_isolates_failures():
 
 
 def test_compact_csv_metadata_and_integer_identity(tmp_path):
-    p = tmp_path / "legacy.csv"
+    p = tmp_path / "compact.csv"
     pd.DataFrame({"frame": [999, 1000, 1001], "track_id": ["1.0", "1", "1"],
                   "x": [20., 21., np.inf], "y": [30., 30., 30.],
                   "info_video": ['{"fps":25,"scale_calibration":20}', None, None],
                   "info_points": ['{"analysis_start_frame":999}', None, None]}).to_csv(p, index=False)
-    d = load_trajectory(p, assume_cfr=True)
+    d = load_trajectory(p, assume_cfr=True, time_evidence='native synthetic rate')
     assert d.track_id.tolist() == ["1"] * 3
     assert d.point_valid.tolist() == [True, True, False]
     assert d.attrs["calibration"] == 20
@@ -209,7 +209,7 @@ def test_ruler_summary_uses_elapsed_time_and_class_identity(tmp_path, monkeypatc
         ruler_speed_cm_s=[None,10.,1/.3,None], ruler_direction=[None,1.,1.,None],
         ruler_displacement_cm=[None,1.,1.,None], ruler_reversal=[False]*4))
     raw['class'] = ['bee','bee','bee','hornet']
-    raw.attrs['time_basis'] = 'pts'
+    raw.attrs.update(time_basis='pts', time_available=True, time_verified=True)
     monkeypatch.setattr(analyze_samples, 'load_trajectory', lambda *args, **kwargs: raw.copy())
     source = tmp_path / 'input.sqlite'
     source.touch()

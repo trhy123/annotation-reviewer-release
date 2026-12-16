@@ -6,15 +6,15 @@ import json
 import numpy as np
 import pandas as pd
 
-from ar_analysis_geometry.core.markers import reference_markers
-from ar_analysis_geometry.core.scale_binding import fixed_source_scale_binding
-from ar_analysis_geometry.media.analysis_clock import resolve_analysis_timeline
+from .markers import reference_markers
+from .scale_binding import fixed_source_scale_binding
+from .analysis_clock import resolve_analysis_timeline
 
-from ar_analysis_geometry.core.camera_geometry import camera_geometry_fingerprint, transform_points_homography
-from ar_analysis_geometry.core.camera_solution import analysis_camera_motion
-from ar_analysis_geometry.core.scale_calibration import (calibration_measurement_domain, calibration_metric_evidence,
+from .camera_geometry import camera_geometry_fingerprint, transform_points_homography
+from .camera_solution import analysis_camera_motion
+from .scale_calibration import (calibration_measurement_domain, calibration_metric_evidence,
                                     calibration_to_json_value, pixels_to_metric, planar_calibration_matrix,
-                                    planar_metric_points, resolve_effective_scale_calibration,
+                                    planar_metric_points, resolve_effective_scale_calibration, origin_axis_rotation,
                                     scale_definition_fingerprint)
 
 
@@ -39,12 +39,14 @@ def analysis_keep_mask(rows):
     return numeric.ne(0).fillna(True) & ~text.isin(('false', 'no'))
 
 
-def registered_annotation_rows(rows, metadata, *, scale_mode='analysis_compatibility', confirmed_cfr_fps=None):
+def registered_annotation_rows(rows, metadata, *, scale_mode='analysis_compatibility', confirmed_cfr_fps=None,
+                               time_evidence=None, fps_override_reason=None):
     """Map source centres once. Raw observations are authoritative in both file formats."""
-    from ar_analysis_geometry.core.scale_calibration import ruler_axis_positions
+    from .scale_calibration import ruler_axis_positions
 
     camera = metadata.get('camera_anchor_keyframes') or {}
-    timeline = resolve_analysis_timeline(metadata, camera.get('review'), confirmed_cfr_fps=confirmed_cfr_fps)
+    timeline = resolve_analysis_timeline(metadata, camera.get('review'), confirmed_cfr_fps=confirmed_cfr_fps,
+                                        time_evidence=time_evidence, fps_override_reason=fps_override_reason)
     motion = analysis_camera_motion(camera)
     video = metadata.get('info_video') or {}
     original_scale = metadata.get('scale_calibration')
@@ -158,9 +160,22 @@ def registered_annotation_rows(rows, metadata, *, scale_mode='analysis_compatibi
         status[np.isfinite(ruler)] = 'valid_1d'
     planar = planar_calibration_matrix(calibration) is not None
 
+    axis = next((key for key in ('x_positive', 'y_positive') if
+                 (markers.get(key, {}).get('observation') or {}).get('direction_px')), 'origin')
+    direction = markers[axis]['observation'] or {}
+    directed = dimension == '2d' and direction.get('direction_px') is not None
+    rotation = None
+    if directed:
+        endpoint = marker_native(direction.get('direction_observation') or direction, direction['direction_px'])
+        rotation = origin_axis_rotation(calibration, markers[axis]['native'], endpoint,
+                                        y_axis=axis == 'y_positive', y_up=axis in ('x_positive', 'y_positive'))
+
     def project_metric(points):
-        return (planar_metric_points(calibration, points, origin) if planar
-                else pixels_to_metric(calibration, points, origin_px=tuple(origin)))
+        result = (planar_metric_points(calibration, points, origin) if planar
+                  else pixels_to_metric(calibration, points, origin_px=tuple(origin)))
+        if directed:
+            return result @ rotation.T if rotation is not None else np.full_like(result, np.nan)
+        return result
 
     if dimension == '2d':
         inside = calibration_measurement_domain(calibration, native)
@@ -228,6 +243,9 @@ def registered_annotation_rows(rows, metadata, *, scale_mode='analysis_compatibi
                     scale_status=scale_error or 'available', extrapolation_policy='label_separately',
                     position='projected_source_box_center', smoothing='none',
                     source_save_revision=metadata.get('save_revision'), qc=dict(zip(tags.tolist(), counts.tolist())))
+    if directed:
+        contract['axes'] = 'origin_direction' if rotation is not None else 'unregistered_origin_direction'
+        contract['origin_axis_rotation'] = rotation.tolist() if rotation is not None else None
     if expected and expected != camera_hash and not scale_error:
         contract['scale_camera_binding'] = dict(fixed_source_scale_binding(cal),
             saved_camera_sha256=expected, effective_camera_sha256=camera_hash)

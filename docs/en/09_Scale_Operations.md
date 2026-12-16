@@ -14,85 +14,103 @@ Confirm the video/annotation pairing, visible tick centres, known physical lengt
 | One known interval | Two-point ruler, Auto | Default Uniform 2-D cm |
 | Multi-tick ruler with changing along-ruler scale | Enter every adjacent length, Auto | Ruler-based 2D with a first-tick cross-axis assumption |
 | Parallel rulers | Auto, reference ruler plus checks | Uniform or Ruler-based 2D |
-| Independent lengths and physical angles | Review, Auto | Compare Uniform, Affine and Homography |
+| Independent lengths and physical angles | Auto; Review Scale when needed | Compare Uniform, Affine and Homography |
 | Only along-ruler measurements | Explicit Ruler 1D | One-dimensional cm |
 | Explicitly desired local scale field | Local field | Exploratory 2-D cm within its valid domain |
 
 Distinguish evidence editing, candidate preview and committed active geometry. **Apply selection accepts the fitted solution in working data; Save or Save as writes its final numerical parameters, observations and diagnostics. Analysis evaluates the saved parameters without fitting again or selecting another model.**
 
-## 9.2 Scale panel and a new calibration
+## 9.2 Scale panel and calibration workflow
 
 ### 9.2.1 Controls
 
-Open **Edit → Scale** on the command tab bar.
+Open **Calibrate → Scale** and choose Edit. The panel shows the model, measurement area, bars, ticks and constraints. Check the grid on the canvas and the status below the controls as you edit.
 
-| Control | Purpose |
-|---|---|
-| px/cm | Global ratio or local scale range; a displayed range cannot be directly edited as one number |
-| Edit / Apply | Start the transaction; numeric scales can be applied directly; ruler evidence normally opens review |
-| Add bar | Create a ruler with no default physical length |
-| Pin bar | In Fixed canvas, rebind an eligible single ruler to the Camera reference frame; does not supply length |
-| Exclude/restore | Toggle selected rulers in the fit; preserve observations and omit affected angle constraints |
-| Model list | Auto or a specific model; selection is not commitment |
-| Review | One nonmodal review for all seven choices; no separate Ruler, 2D fit or Local field button |
-| Delete bar | Remove selected whole bars and their dependent angles from the draft; undo by cancelling the draft or undoing the committed change |
-| Update (Geometry revision) | Review historical geometry and revisions, not ordinary ruler editing |
-| Scale metric / Condition / Next / Details | Current model, conditioning, evidence suggestions and diagnostics; optional evidence for a more complex model does not mean the current model is invalid |
+| Row | Controls | Purpose |
+|---|---|---|
+| 1 Scale/model | px/cm, Model, Edit/Apply, Cancel | Numeric ratio, Auto or explicit model, commit/cancel the draft |
+| 2 Area/assumption | Area, Draw, Cross, Click σ (px), settings | Measurement extent, cross-axis assumption, click uncertainty and advanced settings |
+| 3 Bars | Bar, Add bar, Metric, Direction, Enable, Disable, Delete | Select, create, set role, enable/disable or remove bars |
+| 4 Points | Point, X, Y, Frame, Locate, Add point | Select L/P identity, edit integer pixel observations, locate the source picture or insert a point |
+| 5 Constraints | Constraint, value, unit, Set intervals, Add angle, Clear | Edit lengths and real angles, enter genuinely equal intervals together, add/clear constraints |
+| Summary | Completeness, model, counts, primary issue | See pending/accepted/conditional/conflict/incomplete status; the second compact line gives absolute-scale and affine/homography rank progress; Review Scale gives the full report |
+
+Select a bar, tick or constraint on the canvas or in the panel. X and Y are integer source-image pixels. Frame identifies a decoded picture. With a tick selected it refers to that observation. Select whole bars to inspect their frames, or clear the selection to inspect all bars. A shared frame number enables Locate. Different frames display Multiple. Ref indicates that only reference coordinates are known. A question mark indicates an unknown frame. Inspection preserves subpixel precision.
+
+Place ticks on one clear picture where possible. If the camera moves, place L1 when the upper ruler is visible and L2 when the lower ruler becomes visible. Camera registers observations into a shared Scale reference plane. This requires connected static background references and stationary rulers on the same measurement plane.
+
+In Edit, enter a target Frame to reproject a selected point, selected bars or all bars when nothing is selected. The source record is retained. The entire change is cancelled if any point is unregistered or outside the target image. Use Locate to verify the projected positions. They provide no independent measurement evidence.
+
+Use **Rebind to Camera reference** in the settings menu to change an eligible reference binding. Ordinary multi-frame calibration uses Camera registration directly.
 
 ### 9.2.2 Known numeric scale
 
-1. Click Edit and enter a positive px/cm value, e.g. `20`.
-2. Click Apply. If bars and angle constraints already exist, confirm only if you intend to replace them with the numeric ratio.
-3. Check physical grid spacing, set Origin, and save. The global numeric ratio declares equal scale on both axes; no ruler line is needed.
+1. Click Edit, enter a positive px/cm value, e.g. `20`, and choose Auto or Uniform.
+2. Inspect the live 2-D Grid. A valid numeric ratio supplies absolute scale even with zero bars. Confirm replacement of existing ruler evidence only when intended.
+3. Apply, set Origin and save. Cancel restores the previous complete calibration.
+
+If 5 cm spans 150 px, enter `30` px/cm; 60 px then equals 2 cm. A variable range `[min,max]` is a summary, not a new constant calibration.
 
 ### 9.2.3 Two-point ruler with one known length
 
-1. Seek to a clear frame with a fixed reference. Choose Edit → Scale → Edit, then Add bar.
-2. Drag both endpoints to the physical ticks. Clicking a point selects it; clicking another position can move the selected point. Click the selected point again to deselect it.
-3. Left-click the segment to open its floating editor. Enter its actual length in cm, e.g. 10; press Enter or the confirm button.
-4. For a new calibration select Auto, then click Review or Apply to open review. A valid candidate appears on the main canvas.
-5. Keep the default isotropic assumption, inspect the preview, click Apply selection, and Save/Save as.
+1. Seek a clear frame with a fixed reference. Open Calibrate → Scale, click Edit and Add bar, and keep Metric selected.
+2. Place the two endpoints on the actual tick centres. Alternatively choose Bar=L1 and Point=P1/P2 and edit X/Y or nudge with the arrow keys. Locate seeks the original observation.
+3. Click the body of a bar to select or deselect it. Double-click an interval and enter its length, e.g. 10 cm. You can also select `L1:P1–P2` in Constraint. Confirm the entry to update the candidate, Grid, model and diagnostics.
+   Double-click a **point** on a measured bar to enter the readings for the entire bar on the image. Entering `0, 30, 45` for P1, P2 and P3 sets intervals of 30 and 15 cm. Give one reading per point, strictly increasing or decreasing. Double-click a **segment** to change only that length.
+4. A complete two-point ruler in Auto normally yields 2-D Uniform with equal-axis scale. Inspect the preview and Apply an accepted candidate directly; conditional candidates require reviewing their specific reason.
+   Choose long references with clear endpoints in one plane. For 2D measurements, cover both directions and the edges of the measurement area. Avoid concentrating every bar at a single point. For observations on different frames, verify Camera registration before comparing the grid with independent landmarks.
+5. Save or Save as writes the final parameters. Moving evidence or viewing a candidate alone does not modify the committed model.
 
-To remove a whole bar, select it with Ctrl+click (or Locate ruler/point in Review) and click Delete bar. Delete removes a selected point, or the selected whole bar(s) when only bars are selected. Removing a bar also removes its angle constraints; remaining IDs are not renumbered. Delete is different from Exclude/restore and from clearing a length. If the last measured bar is removed, explicitly provide a new metric model or confirm removal of Scale; the old metric scale must not silently return.
-
-A complete two-point ruler with one length is not a three-point ruler with missing evidence. Do not add unnecessary ticks just to obtain a more complex model. New intervals start blank; values inferred from an existing grid are not independent measurements. Confirming a blank removes that interval constraint; supply it again or explicitly mark the entire bar Direction only.
-
-Rulers are straight lines, not curved outlines. They can be observed on different frames but must be registered into the same Scale plane. Reference frame, placement frame and per-point source observations are distinct and need not be frame 1.
+A two-point ruler needs one real length. Do not fill measured lengths from the displayed grid or an older fit. Clearing a length removes a constraint; it does not delete the bar or automatically make it direction-only.
 
 ### 9.2.4 Three or more ticks and a gradient ruler
 
-1. Create the endpoints as above. Right-click the segment at each real intermediate tick to insert a point.
-2. Deselect the point and left-click each interval. For adjacent lengths 15 cm and 5 cm, enter `15` and `5` separately, not the total 20 twice.
-3. Zoom in and check the physical tick centres and lengths. At least three ticks and two complete intervals are needed to establish a gradient; a gradient is not implied merely by the point count.
-4. Inserting a tick in an already measured segment requires both new interval lengths. To delete a point, right-click to select it and right-click again; Delete also removes a selected point; deleting a middle tick combines lengths only when both were known. Recheck adjacent lengths and angle constraints after removal.
-5. Auto fits the longitudinal data. A constant scale within observation uncertainty selects Uniform; a supported gradient selects Ruler-based 2D. Review as in §9.5.
+1. Set the endpoints, then use Add point or the canvas insertion shortcut for genuine intermediate ticks.
+2. Enter each actual adjacent length, e.g. 15 cm and 5 cm, rather than entering their sum twice. Set intervals can enter equal physical spacings together, only if known to be equal.
+3. Inserting a tick into a measured interval requires both new true lengths. The old total alone does not determine the split. Check tick order, locations and source frames.
+4. Auto fits the longitudinal relation. Compatible constant ratios yield Auto (Uniform); a supported gradient yields Auto (Ruler-based 2D), retaining the gradient and completing the transverse scale at the first tick by default. Both provide 2-D centimetres; Ruler 1D requires explicit choice.
+5. Inspect the full study region, Apply to confirm the model and assumptions, then save to SQLite.
 
-**Missing ticks or actual interval lengths must be supplied.** The transverse assumption cannot invent longitudinal lengths; a historical total alone does not identify all intervals.
+**Missing ticks or true longitudinal intervals require evidence.** The transverse assumption cannot fill those omissions. A ruler represents a physical straight line, not a curved contour. Multi-frame observations must be registered into a common Scale plane while retaining their original frames and evidence.
+
+### 9.2.5 Deletion, enable/disable and undo
+
+The Delete button and keyboard Delete invoke the same selection command. With a selected tick on a bar of three or more points, remove that point. On a two-point bar, removing either point removes the whole bar. With only bar selection, remove selected bars, including multiple bars. Point selection takes priority; no selection disables the action. In text editors Delete remains native text deletion and never deletes a track.
+
+Deleting a middle tick merges its adjacent lengths only when both are known; otherwise the merged interval remains unknown. Removing an endpoint removes its adjacent interval. Removing a bar removes its dependent angles and exclusion state; surviving L identifiers are not renumbered, and removed IDs are not reused within the draft. P labels follow the current tick order; all selections and diagnostics update together. Recheck endpoint-dependent angle directions. Clear removes only the selected length or angle constraint.
+
+Disable retains evidence and its grey L label without fitting it; Enable restores it. Both accept multiselection and panel-only operation. All edits update the candidate automatically. Draft Undo/Redo and Cancel protect uncommitted changes; History Undo handles committed changes. Removing the last effective scale requires explicit removal or replacement, never silent resurrection.
 
 ## 9.3 Multiple rulers and direction/angle evidence
 
 ### 9.3.1 Parallel rulers
 
-Repeat Add bar, placement and length entry. Auto chooses the ruler with the most ticks (then the longest span) as the reference and validates other parallel rulers. It can complete missing transverse evidence by the default assumption. Correct conflicting lengths or placements instead of arbitrarily ignoring a ruler.
+Repeat Add bar, placement and true interval entry. For parallel measured rulers, Auto chooses the most observed reference ruler (then the larger span on a tie) and checks other rulers for compatibility. The transverse assumption can complete missing cross-axis scale. Do not discard reliable independent lengths just to eliminate residuals. Disable suspect evidence reversibly and retain its reason.
 
 ### 9.3.2 Direction-only bars
 
-A direction bar legitimately has no length. It supplies direction or an explicit physical-angle relation, not an absolute scale.
+Direction bars legitimately lack length: they provide angular rather than absolute-scale evidence.
 
-1. Add bar, place the endpoints, and open the segment editor.
-2. Check Direction only and confirm. This applies to the entire bar, not to a missing interval of a metric ruler. To return to a metric ruler, uncheck it and supply all lengths.
-3. Ctrl-click the two relevant lines. Enter their known physical angle in the floating editor. Use the ray-direction button (↔) if necessary to distinguish the angle from its supplement. Image angles are not necessarily physical angles.
-4. Review and apply. At least one independent valid length or declared global scale is needed for cm coordinates. With only direction bars, retain pixels and direction evidence.
+1. Add a bar and place its points. Select the bar and use the role dropdown to choose **Metric** or **Direction**. Direction bars supply angle constraints. Check all interval lengths when switching back to Metric.
 
-Enter physical angles strictly between 0 and 180 degrees; confirming a blank removes that constraint. A known rectangular board supports 90 degrees. Arbitrary wall marks with unknown geometry do not. The displayed image angle helps locate the rays; it is not automatically a physical measurement.
+   Dashed angle suggestions and hollow ticks remain visible when available. Select an affected bar to isolate its suggested direction. Interval guides appear on pointer movement and fade after about 0.65 seconds. Select a bar or tick in Edit to keep its guide visible. Interior ticks stay on the endpoint line. For three or more off-line observations, the guide minimizes perpendicular distances. When a tick is selected, the other points define the line. Use **Align selected tick** or **Align entire bar** in Settings.
+
+   Uniform uses the same pixels per centimetre everywhere and in every direction. An interval warning can show suggested ticks beside the bar. Angle warnings apply to both metric and direction bars. Each guide holds the other bar fixed, rotates the current ray about its starting point in the measurement plane, then projects it back. These are alternative adjustments. The constraint alone cannot identify the misplaced bar. A two-point direction bar alone has no target angle. A better fit does not establish that the intervals or lengths are correct, and these guides leave the observations unchanged.
+
+2. Click bars in turn, Ctrl-click them or check them in Select bars. Exactly two selected bars open the angle editor. Selecting a third retains all three. Deselect down to two to edit the angle again. You can also choose a pair with Add angle. Reverse a ray (↔) to distinguish an angle from its supplement.
+
+3. Enter a physical angle strictly between 0° and 180°, e.g. 90° for genuinely perpendicular edges. The image angle is not a measurement of the real angle. Clear removes the angle constraint.
+4. An independent real length or valid numeric scale is required for centimetres. Direction-only evidence without an absolute scale remains an incomplete/pixel model, not a missing-length metric ruler.
 
 ### 9.3.3 Independent plane constraints
 
-Distribute differently oriented measured rulers across the research area and add known angles. Do not cluster evidence in one corner or assume an image right angle is a physical right angle. Choose Auto in the model list and click Review. The application compares identifiable models. If the experiment calls for Homography, select it explicitly and jointly fit all valid evidence in that mode. Small observation differences are allowed within a justified noise budget. Weak leave-one-ruler predictions require review; missing inputs, degeneracy or a substantial inconsistency still need correction.
+Distribute measured rulers, direction bars and independent physical angles across the study region. Auto compares compatible models live. Explicitly select Affine or Homography when the experimental design justifies it. A manual choice is retained; reasonable noise is jointly fitted. Diagnose conditional candidates, conflicts, missing rank and invalid domains as described in §9.5.
+
+Independent validation omits each named bar and its constraints in turn and predicts its measurements from the remaining evidence. Missing constraints, an unavailable prediction or an unstable prediction do not establish that the named bar was misplaced. Compare fitted residuals and held-out predictions in Review Scale.
 
 ## 9.4 All seven choices: scope, evidence and equations
 
-The list contains **Auto, Uniform, Ruler 1D, Ruler-based 2D, Affine, Homography and Local field**. Auto is a selection policy. The other six are user-facing model choices; an internal `homography` payload is further distinguished by its version and assumptions, including the restricted ruler-based construction.
+Choose **Auto** to let the available measurements determine the model. To specify a model, select **Uniform, Ruler 1D, Ruler-based 2D, Affine, Homography or Local field**. Ruler-based 2D constrains a planar transform using the ruler direction and the transverse scale.
 
 | Choice | Required evidence or assumption | Appropriate use | Main limitation |
 |---|---|---|---|
@@ -116,11 +134,9 @@ Auto has no separate coordinate equation. It validates points and complete inter
 
 ### 9.4.2 Confirming first-tick equal cross scale
 
-**Equal cross scale at first tick** means that local perpendicular px/cm at the first tick equals the local longitudinal px/cm there. It preserves the longitudinal gradient; it does not make scale uniform everywhere.
+One ruler directly measures its longitudinal distances. With the default **Equal P1**, the perpendicular local px/cm equals the along-ruler local px/cm at the first tick. The model preserves changes in scale along the ruler. Apply or Apply selection confirms this draft assumption and the numerical model. For measured transverse evidence choose Measured and specify the direction angle, local px/cm, reference point and evidence in advanced settings. Explicitly reversed along-axis direction is retained. Ruler 1D is only for along-ruler measurement.
 
-Keep the default checkbox in Ruler/Auto review. The direction, local ratio and reference location are filled automatically. **The checkbox is pending; Apply selection confirms the assumption and Save persists the resulting parameters.** Independent transverse measurements can replace it with a direction, ratio, reference and evidence description. An intentional reversed longitudinal direction is preserved. Choose Ruler 1D explicitly for longitudinal-only analysis.
-
-Missing transverse evidence can be completed by this declared assumption. Missing longitudinal ticks or actual interval lengths cannot. Direction-only bars legitimately have no length.
+Missing transverse evidence can be completed by a declared assumption; missing longitudinal ticks or actual interval lengths cannot. Direction-only bars do not require lengths.
 
 ### 9.4.3 Uniform
 
@@ -140,7 +156,7 @@ $$
 q(r)=\frac{ar+b}{cr+1},\qquad r(q)=\frac{q-b}{a-cq}.
 $$
 
-$c=0$ is uniform; $c\ne0$ expresses a longitudinal gradient. The selected axis direction fixes the sign. Three ticks with two complete intervals are the minimum gradient evidence; extra independent ticks provide validation. The fit must be monotonic over its observed interval, preserve strictly increasing raw tick order and satisfy along/off-line click residual checks. For four or more ticks, new fits use the linear solution as an initializer and minimize geometric pixel residuals $\sum_i[q_i-q(r_i)]^2$. Clicks and real interval lengths are retained unchanged. This does not refit coefficients already saved in historical files. Output is one-dimensional cm referenced to the first tick, not a two-dimensional point anywhere in the plane. New fits use the observed endpoint-to-endpoint pixel interval as their support. With noise, an accepted clicked endpoint may map slightly below zero or above the stated total length; it remains valid without clipping its fitted value. Historical saved models retain their earlier evaluation semantics.
+$c=0$ is uniform; $c\ne0$ expresses a longitudinal gradient. The selected axis direction fixes the sign. Three ticks with two complete intervals are the minimum gradient evidence; extra independent ticks provide validation. The fit must be monotonic over its observed interval, preserve strictly increasing raw tick order and satisfy along/off-line click residual checks. For four or more ticks, fits use the linear solution as an initializer and minimize geometric pixel residuals $\sum_i[q_i-q(r_i)]^2$. Clicks and real interval lengths are retained unchanged. Output is one-dimensional cm referenced to the first tick, not a two-dimensional point anywhere in the plane. Fits use the observed endpoint-to-endpoint pixel interval as their support. With noise, an accepted clicked endpoint may map slightly below zero or above the stated total length; it remains valid without clipping its fitted value.
 
 ### 9.4.5 Ruler-based 2D
 
@@ -152,6 +168,10 @@ k=\frac{a-cq_{\rm ref}}{s_\perp}.
 $$
 
 $s_\perp$ is local transverse px/cm at the stated reference. At the same point the along-ruler px/cm is $(a-cq)^2/(a-bc)$; the default clicked first point has $q=0$ and therefore uses $a^2/(a-bc)$. A nonzero $b$ from a multi-tick least-squares fit must not substitute the derivative $a-bc$ evaluated at a different point, $q=b$. The default reference is the first tick, with a perpendicular direction and equal local longitudinal/transverse scale. This creates complete conditional coordinates for distances and areas. Internally $c=0$ is a restricted affine map and $c\ne0$ a restricted homography. The gradient survives; it is not replaced by a mean px/cm. The domain must stay on a valid branch of $a-cq\ne0$.
+
+**Output axes.** Ruler-based 2D calibrations use Reference image +X by default. The fitted plane is rotated so that the rightward image tangent at the saved reference location points along positive output X. The default reference is the centre of the Scale reference image. If image dimensions are unavailable, use that frame's pixel (0, 0). Both locations require a valid projection branch. Changing zoom or the measurement area leaves the reference fixed. Rebinding to a different Camera reference frame maps the saved point and tangent into that frame. Origin defines the zero point.
+
+Rotation preserves handedness, distances, speed magnitude and area. X/Y, bearings and signed components depend on the chosen axes. Select **Review Scale → Advanced → Output axes** to choose Reference image +X or Along bar. Confirm changes before applying them and use Save as to preserve both definitions. A perspective grid follows the projection away from the reference location. Ruler 1D uses its along-bar direction.
 
 ### 9.4.6 Affine
 
@@ -183,7 +203,7 @@ s(p)=\frac{\sum_i w_i(p)s_i(p)}{\sum_i w_i(p)},\qquad
 w_i(p)=\frac{1}{\ell^2+d_i(p)^2}.
 $$
 
-The current fixed chart uses a saved integration reference $a=(a_x,a_y)$:
+The fixed chart uses a saved integration reference $a=(a_x,a_y)$:
 
 $$
 F_a(x,y)=\left(\int_{a_x}^{x}\frac{du}{s(u,y)},\quad
@@ -195,13 +215,33 @@ Changing Origin subtracts a constant and does not move the integration reference
 
 ## 9.5 Review, preview, diagnose and commit
 
-1. Click Review (or Apply when changed evidence needs review) to open nonmodal review. It shows the active and previewed models. Choose Auto or a specific candidate.
-2. Valid candidates preview on the **main canvas**, not inside the review window. Inspect Grid, Axis and ruler; seek, zoom and pan freely.
-3. Ordinary use needs only the model and transverse assumption. Expand Show advanced settings and diagnostics for the measurement region, direction, click uncertainty, relative length error, angle error, ROI disagreement and fit diagnostics. General plane and directional review expose different relevant tolerances.
-4. If no candidate is available, the active model remains visible and Apply selection is disabled. Read the ruler/interval/point ID, along/off-line residual, the applicable click-error limit, length/angle residuals, rank and validation. Locate ruler/point seeks to the observation and selects the relevant evidence. Use Edit rulers to modify it.
-5. Supply a missing real interval, correct an off-line tick, or verify conflicting lengths/angles against the experiment. Exclude/restore permits excluding a demonstrably unreliable selected ruler without deleting it. Set click uncertainty to reflect actual placement precision. The fit can accommodate small measurement differences; substantial conflicts still need investigation rather than a larger uncertainty chosen merely to pass.
-6. Keep this window open while editing. Model selection, length/angle edits, point moves, exclusions and settings automatically refresh the preview after a short debounce; Recalculate is optional. During a pending calculation the active geometry is shown, and Apply selection is disabled. The main model list and review list share the selected draft model while editing. A saved model is preselected on entering Edit; Auto is a deliberate choice, not a reset on reopening the window. Revert preview restores the active display. Apply selection commits as one History operation. Cancel/Keep original retains the active model and discards the candidate.
-7. Save writes the current file; for substantial geometry changes use Save as to keep the previous file. Undo/Redo applies to committed changes and is not a substitute for preserving historical files.
+Placing or dragging points, confirming lengths/angles, changing the model, enabling/disabling bars, editing uncertainty or choosing the area updates the draft automatically, even with Review Scale closed. While dragging, draw observations immediately and refresh Grid at a bounded rate; a pause or release triggers complete fitting, Auto comparison and independent validation. Incomplete text is not a new observation; submit only validated field values to the solver.
+
+The panel and **Review Scale** share a draft. Auto shows the resolved model in parentheses, or indicates a pending calculation or model choice. Expand **Advanced** to inspect fit settings, residuals, holdout validation and model differences within the measurement area.
+
+| Status | Meaning | Action |
+|---|---|---|
+| Accepted | Valid mapping, compatible evidence and sufficient quality for the selected model | Apply; ordinary compatible batch candidates can be automatic |
+| Conditional | Valid mapping with limited independent validation or a specific plausible discrepancy | Inspect the concrete reason and explicitly accept the current candidate |
+| Conflict | Substantially incompatible declared evidence | Locate and verify observations, uncertainty and reference binding; ordinary acceptance cannot bypass it |
+| Incomplete / Invalid | Missing required evidence, rank deficiency, degeneracy or invalid projection/domain | Supply evidence or correct the choice/domain; no complete-model commitment |
+
+Updating indicates a pending calculation. The canvas uses the same calibration preview across tabs. When evidence is incomplete, the panel identifies any retained valid preview. Grid style and opacity follow Display settings. Apply requires a validated candidate matching the current evidence.
+
+Outside editing, Review Scale initially displays the saved active model without refitting. When Auto finds multiple compatible models with material prediction differences, it requests an explicit choice and recommends compatible models with independent validation and simpler structure first; this is not an automatic commitment.
+
+Select an underlined interval such as **L2:P2–P3** in the Scale status or under **Next step** in Review Scale to locate the measurement and open the length editor. An angle opens the angle editor. A point selects its tick. When endpoints overlap, select the bar first to give its points priority. Revert preview shows the applied calibration. Closing the window restores the draft preview.
+
+**Using Guide to decide what to do**
+
+Use **Guide** next to Review Scale for the complete list of measurements and proposed locations. Review Scale shows the current model and the next action separately. **Advanced** shows the residuals, validation results and a table whose rows locate the measurements. If a proposed Camera cannot map a frame to the reference frame, inspect nearby anchors in Camera. You can keep the current Camera while checking Scale.
+
+- **Missing length.** Select the interval and enter the measured length. Use a direction bar for angle evidence alone. Affine requires rank 3 and Homography rank 5. Repeating evidence at the same position and orientation may leave the rank unchanged.
+- **Interval or angle outside tolerance.** The menu identifies the constraint and shows the input, fitted or independently predicted value and available tolerance. Select the entry to locate it. Check source ticks, coplanarity, placement frames and camera compensation. Where the constraints determine a correction, dashed guides indicate proposed ticks or angle directions. A length alone cannot identify which endpoint to move. Never substitute predictions for measurements.
+- **Insufficient constraints or unstable prediction after omission.** Each check leaves out one bar and its associated constraints and attempts to predict it from the remainder. Insufficient evidence leaves the model undetermined. Unstable predictions are sensitive to point errors. A listed bar can still be correct. Keep it and add independent measured lengths at different locations or orientations, then check the status again.
+- **Additional bars.** When omitting one bar weakens validation, a green dashed line suggests where to find another known length. Guide prioritizes directions absent from the measured bars, then positions away from parallel bars. With two diagonals and a central vertical bar, look for a known width and a vertical length away from the center. Click the line to create a draft bar, drag the line to move it or drag an endpoint to aim it. Align the endpoints with real marks on the same plane and enter the measured length. Click elsewhere to dismiss. A suggestion has no effect on the fit.
+
+Apply or Apply selection commits the same current solution to History. Save/Save as persists it to SQLite. Prefer a new file for significant revisions; Undo/Redo does not replace file backups.
 
 ### 9.5.1 Residuals, colours and validation
 
@@ -214,13 +254,19 @@ Changing Origin subtracts a constant and does not move the integration reference
 | Weak/unavailable leave-one-ruler prediction | The remaining controls do not predict the removed ruler reliably; that ruler may be essential rather than wrong |
 | Auto ambiguity | Several models fit but disagree across the ROI; choose from experimental knowledge or add independent evidence |
 
-In the Scale overlay, each visible ruler always has its ID. Normal measured bars use stable identity hues; direction-only bars use violet; yellow means review and red means conflict or missing declared evidence. Excluded bars are grey and marked ×. A global model warning does not accuse any particular bar of an incorrect measurement.
+In the Scale overlay, each visible ruler always has its L identifier. Show L1:P1, L1:P2, etc. for selected, edited or diagnosed bars; generated centimetre tick marks are not observations. Dense labels can be reduced while selected/problem points remain locatable. Diagnostic rows identify `L1:P2`, `L1:P2–P3` or `L3 ∠ L5` and show input, prediction, residual, applicable limit and unit. Normal measured bars use stable identity hues; direction-only bars use violet; yellow means review and red means conflict or missing declared evidence. Excluded bars are grey and marked ×. A global model warning does not accuse any particular bar of an incorrect measurement.
 
 Read the selected model's diagnostics first. An angle belongs to a pair of bars: highlight both, with text explaining that a residual cannot identify a unique culprit. Colour is accompanied by a severity label.
 
 A Homography may have rank 5/5 but only five scalar constraints (e.g. two lengths and three angles). It can then fit these constraints almost exactly, yet extrapolate poorly between and beyond them. Do not clear an otherwise valid length to force zero residual. Keep independent measured lengths distributed over depth. Compare accepted candidate predictions in the ROI, including for an explicitly chosen Homography; a large discrepancy is model sensitivity, not a measured accuracy error. A weak or minimally constrained model may still be previewed and explicitly accepted, but should not be automatically treated as independently verified.
 
-General plane and directional-ruler length/angle review default to a 1% length tolerance floor, 0.5-degree angle floor and 1-pixel click standard deviation. The pixel unit is a **pixel in the Scale reference-image coordinate system**, not an enlarged on-screen pixel; preview zoom does not change this unit. For each observation, use the larger of its stated tolerance floor and three propagated click standard deviations through the fitted map. A short direction bar legitimately has a larger angular noise budget than a long one; this is not a blanket increase in angle tolerance. Leave-one review separates observation noise from training-parameter sensitivity. Broad prediction uncertainty is not automatic validation or a calibrated global confidence interval.
+General plane and directional-ruler review retain the 1% length and 0.5-degree angle tolerance floors. Interactive Scale fits start with an adjustable 4-pixel click uncertainty; preserve any previously declared budget. The pixel unit is a **pixel in the Scale reference-image coordinate system**, not an enlarged on-screen pixel; preview zoom does not change this unit. For each observation, use the larger of its stated tolerance floor and three propagated click standard deviations through the fitted map. A short direction bar legitimately has a larger angular noise budget than a long one; this is not a blanket increase in angle tolerance. Leave-one review separates observation noise from training-parameter sensitivity. Broad prediction uncertainty is not automatic validation or a calibrated global confidence interval.
+
+Click σ defaults to 4 px in Scale reference pixels. The read-only panel shows the recorded value or leaves the field blank when none was recorded.
+
+For example, a 10 cm interval predicted as 10.13 cm may exceed the 1% tolerance floor yet remain inside a propagated limit of 0.77 cm. Weak held-out predictions and a 3% ROI discrepancy between compatible models describe model validation/sensitivity, not a mistaken bar. Keep valid evidence, compare the models and explicitly accept a conditional solution when justified. Holdout uncertainty alone does not colour the removed bar yellow.
+
+Useful starting presets are fine 0.5–1 px, normal 2–4 px, rough 8–16 px or custom. This is an engineering localisation-uncertainty scale, not stroke width or a maximum displacement. Thick/blurred marks may warrant a larger value based on the repeatability of the actual centre estimate; zoom does not alter source-pixel uncertainty. Physical length/angle uncertainty is distinct from clicking error. Propagate source observation uncertainty into the Scale reference space when using Camera, and inspect prediction quality across the study ROI. A larger budget can reconcile observations without establishing parameter identifiability or physical accuracy. Do not automatically increase it until a fit passes; verify the default using independent known-truth perturbations and retain the distinction between conditional acceptance and substantial conflict.
 
 **Review click error over a whole multi-tick ruler.** A separate fixed 3-pixel rejection at every tick causes false rejection to rise with the number of observations. For $n$ ticks the default whole-ruler budget uses $\alpha=0.01$. For a tick at fractional position $t$ between the endpoints, the first-order endpoint-defined-line uncertainty bound is
 
@@ -229,7 +275,7 @@ $$
 L(t)=\sigma_{\rm eff}(t)\sqrt{2\ln(n/\alpha)}.
 $$
 
-A combined along/off-line residual below its applicable $L(t)$ can produce a candidate; a residual exceeding the old three-click-sigma level remains a yellow warning. This 99% family-wise engineering budget assumes independent isotropic Gaussian click errors and local propagation. **It is not a 99% accuracy guarantee for centimetre coordinates.** The software does not infer a larger click sigma from the same residuals to make a fit pass. Declare 2 px or 4 px only when justified by real image/mark localisation uncertainty; that value is retained.
+A combined along/off-line residual below its applicable $L(t)$ can produce a candidate; a residual exceeding three times the click standard deviation remains a yellow warning. This 99% family-wise engineering budget assumes independent isotropic Gaussian click errors and local propagation. **It is not a 99% accuracy guarantee for centimetre coordinates.** The software does not infer a larger click sigma from the same residuals to make a fit pass. Declare a budget justified by actual image/mark localisation uncertainty; retain it with the fit.
 
 An interval residual on the fitted primary ruler is the difference of two reviewed tick residuals, not independent evidence against those same ticks. If its ordinary length limit is exceeded but the two propagated tick budgets still explain it, the candidate retains **conditional review** with the ordinary limit, applicable shared budget and actual difference. Conflicting independent rulers still require correction. Missing ticks/interval lengths, reversed tick order, gross outliers and invalid projection domains cannot be repaired or approved by increasing this budget.
 
@@ -237,13 +283,13 @@ For example, lengths of 50/45/35 cm can fit as 49.979/44.989/35.023 cm while a p
 
 ### 9.5.2 Keyboard and cancellation layers
 
-Enter/the confirmation button commits a floating length/angle entry; confirming blank removes its constraint. Delete removes a selected tick. Esc first closes floating editors, then deselects the point/lines, and finally cancels the uncommitted Scale transaction. The first Esc does not necessarily roll back everything. Cancel a bad preview or use History Undo after commitment, while retaining historical file backups.
+Enter/the confirmation button commits a floating length/angle entry; confirming blank clears that constraint. Delete follows §9.2.5. Esc first cancels area drawing or a floating editor, then selection, then the entire draft. Native text editing takes priority. Narrow panels offer a horizontal scrollbar. Arrow keys nudge an explicitly selected point only with no text-editor focus. Draft Undo/Redo must not modify object tracks or another page's history.
 
 ## 9.6 Local field: explicit choice and valid domain
 
 1. Enter complete evidence and select Local field. Expand advanced settings and choose the measurement rectangle; its minimum x/y corner defines the fixed integration reference.
-2. Recalculate, check domain diagnostics and preview. A folded or invalid derivative domain cannot be applied as valid; correct evidence or choose a reliable domain.
-3. Valid Local field results can support 2-D analyses under the chart definition. Keep `exploratory_local_field` or the historical quality label. Check the projected FOV for area metrics. This is not proof of a globally measured Euclidean plane.
+2. Inspect the automatically recalculated domain diagnostics and preview. A folded or invalid derivative domain cannot be applied as valid; correct evidence or choose a reliable domain.
+3. Valid Local field results can support 2-D analyses under the chart definition. Keep `exploratory_local_field`. Check the projected FOV for area metrics. This is not proof of a globally measured Euclidean plane.
 4. Apply selection and save. Do not use Local field to conceal a failed plane fit.
 
 ## 9.7 Measurement area and Grid coverage
@@ -252,54 +298,40 @@ Enter/the confirmation button commits a floating length/angle entry; confirming 
 - **Observation area** describes coverage of the ruler observations.
 - **Grid coverage** controls drawing only and does not change the coordinate contract.
 
-Expand advanced settings; bounds are `left, top, right, bottom` in Scale reference pixels. Set measurement area offers Current view, Video coverage (bounding rectangle of registered video coverage), Expanded canvas or Draw area. These are shortcuts to declare a rectangle, not proofs of measurement accuracy. For historical data without an ROI, compatibility defaults to the reference image rectangle. Camera motion may reveal areas outside it; review the experimental region rather than silently enlarging it. Calculable values outside the region are extrapolated.
+Area defaults to **Expanded canvas**. With Camera enabled, the canvas encloses the registered corners of valid pictures and the reference picture. Its edges are rounded outwards with 4 px of drawing space on each side. This padding may be blank and supplies no measurement evidence.
 
-In Display → Metric grid enable Grid; set Grid coverage to Entire canvas, Measurement area or Observation area. Set Size (cm), e.g. 5; Width, e.g. 1.5; Opacity (%), e.g. 80; Style, Color and Outline as needed. Zero is fully transparent, 100 fully opaque. The old shipped alpha=120 default migrates to 80%; other custom values are converted proportionally, while old line width/style remain. Thin dotted lines can look faint at low opacity.
+**Video coverage** bounds the valid picture corners in the Scale reference plane without padding. Rotation or perspective can also change the bounds. With Camera off, both choices use the source picture. **Current view** captures the visible region at selection time and stays fixed during zoom. Draw a rectangle or enter bounds for **Custom area**. Reopening a project retains the saved measurement domain.
 
-Entire canvas extends along the valid projection branch, including black margins. Equal physical spacing can have varying pixel spacing. Invalid branches or folds must interrupt the grid; Local field is limited by its valid domain and Ruler 1D supplies no 2-D grid. The scale HUD responds to visible content, zoom and crop; see [Chapter 14](14_Settings_and_Performance.md).
+Advanced bounds are `left, top, right, bottom` in Scale reference pixels. Manual editing selects Custom area. The selected strategy remains visible. Apply saves the actual rectangle and applicable strategy; analysis uses the saved rectangle, unaffected by display changes. Calculable values outside it are extrapolated.
 
-## 9.8 Historical projects, saved solutions and batch upgrades
+In Display → Metric grid enable Grid; set Grid coverage to Entire canvas, Measurement area or Observation area. Set Size (cm), e.g. 5; Width, e.g. 1.5; Opacity (%), e.g. 80; Style, Color and Outline as needed. Zero is fully transparent, 100 fully opaque. Thin dotted lines can look faint at low opacity.
 
-### 9.8.1 What stays, and what changes
+Entire canvas extends along the valid projection branch, including black margins. Equal physical spacing can have varying pixel spacing. Invalid branches or folds must interrupt the grid; Local field is limited by its valid domain and Ruler 1D draws guides perpendicular to the measured segment at the Grid spacing. A vertical ruler gives horizontal lines. Transverse distance remains uncalibrated. The scale HUD responds to visible content, zoom and crop; see [Chapter 14](14_Settings_and_Performance.md).
 
-Preserve the original SQLite, pixel clicks, physical lengths, per-point frame/PTS, model and historical analysis. Complete valid Uniform/Affine/Homography and explicitly defined 2-D Local field models are not replaced just because they are old. Complete directional/parallel evidence can receive the default first-tick cross-axis assumption **in Reviewer or the dedicated upgrade tool**. Missing longitudinal evidence must be completed; direction-only bars remain legitimate. Explicit `1d_only` intent is preserved.
+## 9.8 Review, saving and batch checks
 
-1. Open the old SQLite; pending review may appear, or reopen it with Update.
-2. Review Scale and Camera candidates independently. Selecting a Scale Homography does not activate a different Camera version. Camera candidate failures such as unregistered frames are not length conflicts; Active geometry restores the saved state.
-3. Preview the same model's residuals, domain and coordinates. To replace a complete old Local field with Homography, select Homography explicitly.
-4. Apply selection and Save as a new revision, preserving the original file.
+### 9.8.1 Review the calibration
 
-### 9.8.2 SQLite stores the solution; analysis only evaluates it
+Opening a project loads saved results and converts equivalent parameter representations automatically. **Review Scale** opens when a transverse assumption, Local field anchor or missing measurement area needs confirmation. Check the model, lengths, angles, reference picture and domain against the footage. Use Edit bars to correct observations. Choose **Apply selection** to accept the candidate or Cancel to dismiss the preview. Review Camera support and Scale constraints separately.
 
-A committed Scale saves its final matrix or ruler/field coefficients, domain, assumptions, fitting version, diagnostics and original observations. `fit_result_version=scale-fit-result-v1` identifies the parameter snapshot. Analysis evaluates that stored map and its domain: no least-squares solve, repeated ruler fit or model selection is performed on load.
+### 9.8.2 Save and read results
 
-Historical files with complete matrices, scalar ratios or stored line-fit coefficients can be decoded directly. Files that need fitting to obtain a complete solution report `needs_scale_upgrade` in default analysis, retain source pixels and require a prior upgrade. `scale_mode='saved'` replays stored numerical parameters and also does not estimate missing ones. Only Reviewer/dedicated upgrade code explicitly uses `upgrade_candidate` to create a new solution; review and persist it before analysis.
+Use Save as to store the reviewed calibration in a separate SQLite file. Retain the source and its analysis results. The saved record includes final matrices or coefficients, the domain, assumptions, diagnostics and frame-linked observations. Reopen the copy to check its model and grid. Analysis evaluates the saved parameters.
 
-`scale_px_per_cm` is a convenient summary, while `scale_calibration` contains the complete model. A mean ratio cannot reproduce a variable calibration. Boutlist can map the full JSON and numeric summary independently; simple numeric summaries must not overwrite a complete model. Coordinate contracts, time and extrapolation policy are covered in [Chapter 16](16_Output_Data_Analysis_Guide.md).
+### 9.8.3 Batch checks
 
-### 9.8.3 Batch classification
-
-Run a read-only inventory/plan first, then create new revision copies only for eligible automatic upgrades. Do not overwrite originals.
-
-- **Automatic:** complete evidence, known coordinate binding, equivalent migration or a defined default transverse assumption, reliable final parameters and no outstanding manual-review reason.
-- **Manual review:** model ambiguity, noise-tolerated disagreement needing confirmation, weak validation, uncertain Camera binding or changed ROI. Identify relevant rulers/angles and their residuals.
-- **Blocked:** missing ticks/intervals, no absolute scale, unidentifiable parameters or an invalid projection domain preventing a usable candidate.
-- **Keep saved model:** a complete 2-D model already meets the requirements and no mode change was requested.
-
-Automatic coverage is not evidence of quality. Every new SQLite must contain the final numerical solution; analysis does not finish the fit on its behalf.
-
-A conditional candidate does not invalidate the historical model. Locate the orange ticks or intervals, then approve that specific candidate in the batch plan. Approval is bound to its fingerprint; changing observations or click sigma requires a new plan. Automatic and explicitly approved conditional cases remain separate in the report. Missing evidence or the absence of a valid solution cannot be bypassed by approval.
+Run a read-only preflight. Check model choice, independent validation, domain, Camera support and timing separately. Supply missing ticks and interval lengths. Resolve model disagreement and shared uncertainty budgets using experimental evidence. Produce separate copies for inputs that pass the checks. Chapter 16 gives the commands and verification procedure.
 
 ## 9.9 Final checks and troubleshooting
 
 | Symptom | Action |
 |---|---|
-| Apply selection disabled; no new preview | Select a candidate; read diagnostics; correct missing ticks/intervals via Edit rulers and recalculate |
-| Gradient grid still shows old segmented lines | Check active/preview labels; resolve the failed candidate before changing coverage |
+| Apply selection disabled; no new preview | Select a candidate; read diagnostics; correct missing ticks/intervals via locate and edit the observations; recalculation is automatic |
+| Grid unchanged after moving a tick | Check for Updating, Incomplete or Conflict, then verify the ticks, actual lengths and Grid coverage |
 | Grid only occupies part of the canvas | Check coverage, valid branch and model type; do not enlarge the scientific domain just to draw more lines |
 | Scale stale/grid missing after Camera edit | Check the fixed source-plane binding, current Camera quality and grid coverage; a fingerprint change alone does not invalidate a known fixed plane |
-| Analysis reports needs_scale_upgrade | Generate and save a final solution in Reviewer/the upgrade tool; analysis does not refit |
+| Scale is unavailable for analysis | Verify lengths, reference frames and the measurement area in Reviewer. Apply and save the calibration. |
 | Poor conditioning | Inspect evidence distribution, residuals and validation; do not claim unrestricted extrapolation |
-| Hive seems to move the origin | Verify Origin and Hive references; Hive is not a second coordinate system |
+| A single ruler has a yellow exclamation mark | Check the point or interval, residual and limit on the panel. Use Review Scale to locate the observation. An off-line tick or interval residual above the basic tolerance can trigger a warning on one ruler. |
 
 Check stationary references at the beginning, middle and end, physical lengths, model assumptions, measurement ROI and active model. Save and reopen a sample; for research, verify the coordinate contract, time basis, model source, status and unit. A visually pleasing grid alone is not an accuracy test.

@@ -1,1 +1,0 @@
-"""Annotation Reviewer media components."""

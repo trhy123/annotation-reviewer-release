@@ -148,7 +148,7 @@ def _check_branch(engine, calibration, source, origin):
 def inverse_coordinates(calibration, metric, origin, *, engine=None):
     """Inverse with a verified residual in the forward chart used for analysis."""
     if engine is None:
-        from ar_analysis_geometry.core import scale_calibration as engine
+        from . import scale_calibration as engine
     metric = np.asarray(metric, dtype=float).reshape(-1, 2)
     points = engine.metrics_to_pixel(calibration, metric, origin_px=origin)
     def project(xy):
@@ -175,7 +175,7 @@ def inverse_coordinates(calibration, metric, origin, *, engine=None):
 def measurement_footprint(calibration, source, origin, *, engine=None, tolerance_cm=.01):
     """Return bounded full-view and measurement-support projections with an audit status."""
     if engine is None:
-        from ar_analysis_geometry.core import scale_calibration as engine
+        from . import scale_calibration as engine
     cal = engine.normalize_calibration(calibration)
     typ = engine.calibration_type(cal)
     if cal is None or typ in {'ruler_1d', 'scale_evidence'}:

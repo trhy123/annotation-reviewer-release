@@ -66,7 +66,7 @@ Display → Boutlist fields contains two editing buttons and enabled-item summar
 | analysis_start_frame / analysis_end_frame | Video analysis range including both endpoints |
 | capture_frame | Successful capture reference frame |
 | nest_x_px / nest_y_px | Hive entrance pixel coordinate summary corresponding to Hive information in the application |
-| hive_reference_frame | Actual Hive/Axis origin placement frame |
+| hive_reference_frame | Observation frame of the Hive marker |
 | scale_px_per_cm | Brief representative px/cm value |
 | victim_id_at_capture / captor_id_at_capture | Verified identities of the captured honeybee and successful hornet |
 | left_censored | Actual interaction onset precedes the available analysis images |

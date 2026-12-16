@@ -32,19 +32,15 @@ At startup, a separate process paints and reads back a small OpenGL image. If th
 
 Run the main application in the release package. Inference tasks are executed by a separate InferenceWorker; retain the dependency directories, presets, media runtime, and inference subprocess alongside the main executable. The `presets_inference/` directory in the release package root is the shared preset source for the GUI and Worker.
 
-### 1.2.3 Locating the Configuration File
+### 1.2.3 Configuration and inference presets
 
-The configuration file is named **settings.ini**. If it cannot be found or read at startup, or lacks a usable class configuration, the application first displays the expected path and the options **Locate settings.ini…**, **Use defaults**, and **Cancel**. The selected INI file is copied to the displayed path and takes effect before the main window reads Class and other settings; the original remains unchanged. Use defaults uses the template bundled for the current platform, and Cancel cancels startup. An existing unusable configuration is backed up before replacement.
+Source installations read `settings.ini` in the project root. Portable Windows and Linux installations use the directory containing the main executable. On macOS, the file beside the `.app` takes priority. Standalone installations use `~/Library/Application Support/AnnotationReviewer/`. The GUI and InferenceWorker share the same configuration location.
 
-On macOS, `settings.ini` alongside the `.app` still takes priority; if absent, `~/Library/Application Support/AnnotationReviewer/settings.ini` is used. The location dialog explicitly displays the destination used for this launch and does not write configuration inside the `.app`. The GUI and InferenceWorker share this path and the platform template inside the Bundle. After selecting a configuration from another location, relative model, cache, and output paths are still interpreted relative to the destination configuration directory.
+If `settings.ini` is unavailable, Reviewer starts with temporary platform defaults. Expand **Configuration warnings** to see the paths and causes. Temporary settings expire on exit. Back up and repair the affected file, then restart and check the classes and ID groups before editing.
 
-| Run Mode | Configuration Location and Handling When Missing |
-| --- | --- |
-| Source, all platforms | `settings.ini` in the project root; if missing, prompts for a file and copies it to the project root |
-| Windows / Linux portable package | `settings.ini` alongside the main executable; if missing, prompts for a file and copies it to the executable directory, without automatically reading Roaming or Linux user configuration directories |
-| macOS compiled package | A configuration alongside the `.app` takes priority; otherwise uses the Application Support directory above, and if still missing, prompts for a file and copies it to that user directory |
+Store inference presets in `presets_inference/`. Reviewer also reads `presets_detection/`. Use UTF-8 JSON with an optional BOM. Reviewer ignores Finder metadata such as `._*`, skips damaged presets and keeps the remaining presets available. If none can be loaded, it provides the built-in General preset. The warning leaves the main window available.
 
-The InferenceWorker subdirectory is not a separate configuration location. Use defaults adopts the class definitions in the platform template; locate the original configuration to retain the original project's classes and groups. When the configuration is missing, a file must be located, defaults selected, or startup canceled; the application does not silently adopt another project's configuration.
+Coordinate, ID list and frame range inputs accept a full-width comma and convert it to a comma followed by a space. File paths and free text retain their original punctuation.
 
 ## 1.3 Opening Files
 
@@ -109,9 +105,9 @@ The first opening scans decoded pictures in the background to build an exact fra
 
 Index caches live under `AnnotationReviewerGUI/pts/` in the system temporary directory. They contain PTS and keyframe lists, not video images. A reusable cache avoids a new scan and its progress indicator.
 
-Playback, seeking, thumbnails, and annotation-table browsing remain available during indexing. Annotation overlays and HUD appear as soon as the displayed picture has a confirmed image number. An unverified picture hides them and shows “Unconfirmed” at the top center, even with HUD disabled. Editing, Tracking, saving, and export wait for the complete index. Annotation loading and indexing run in separate background tasks; when a companion video can be identified before reading a large annotation file, indexing starts first so both tasks overlap. If indexing fails, check Display → Decoder and click **Retry indexing** beside the progress indicator. Closing or replacing the video cancels its unfinished scans.
+During indexing, the video frame rate supplies a provisional timeline. You can browse and edit. **Estimated frames** means the displayed number may change. Edits retain picture times or known ordinals for reconciliation in decoding order. If the decoder cannot identify a picture, seek again or wait. Exact export waits for the index.
 
-Existing annotations retain their decoded-image numbers. Recovery data containing temporary image references is reconciled before editing is enabled; timestamp gaps do not create fictitious annotation frames. Any queued save or Boutlist synchronization remains tied to its original annotation document and is discarded if that document is replaced.
+Existing annotations keep their decoded ordinals. Choose **Wait and save**, **Save estimated copy**, or **Cancel**. The copy will not update automatically. Keep the original session open and save again after indexing. Switching documents cancels queued saves and Boutlist updates for the previous document.
 
 Indexing uses the actual number of decodable images rather than treating the container packet count as the frame count. When timestamp-based seeking is unreliable, decoding starts from the beginning of the video and counts images. See [Undo and Recovery](12_Undo_and_Recovery.md#1253-saving-before-image-identity-verification-is-complete) for result verification and recovery procedures.
 
@@ -238,7 +234,7 @@ Source locations: `app/review_launch.py` handles startup parameters and the publ
 | Play/pause | Displays continuously or stops | Does not commit edits |
 | Reverse, keyboard R | Enables/disables reverse playback | Set separately from Tracking Reverse |
 | Loop | Loops at the effective playback range boundaries | Does not duplicate trajectories |
-| Speed | Sets the playback and annotated video export speed multiplier. Also sets the speed limit for Auto Tracking | The source frame rate and CSV frame numbers retain their original values |
+| Speed | Sets the playback rate and the Auto Tracking speed limit. Set export speed in the export dialog | The source frame rate and CSV frame numbers stay unchanged |
 | Click or drag the progress bar | Seeks to the frame specified by the horizontal click position | Pauses ongoing Auto Tracking and retains points pending commitment |
 | Click a band or symbol marker below the progress bar | Seeks to a frame in the visible range or the corresponding marker frame | May snap to nearby endpoints; distant blank areas do not change the frame |
 | Ctrl + mouse wheel | Zooms around a point near the pointer | Does not change original-image coordinates |
@@ -362,7 +358,7 @@ Deleting a recovery snapshot deletes only the selected snapshot. Directory clean
 | --- | --- |
 | Unchecked (default) | Complete result, concise log, row-level audit, and the Undo/Redo state for reopening the project. Reopening a valid undo archive selects this mode again. |
 | Partly checked | Result, concise log, and row-level audit. Saved history appears in gray after reopening. |
-| Checked | Current annotations and required metadata, including Markers, Events, Scale, Camera, and saved manual trajectory data. |
+| Checked | Current annotations and required metadata, including Markers, Events, Scale, Camera and saved manual trajectories. Omits display styles, export range and crop, including any previously saved settings in this file. |
 
 All three modes retain the current in-memory Undo/Redo stack and follow the existing Raw choice. With **Target only**, the unchecked and partly checked states save the segment with logs and audits. CSV always uses compact export. Compact SQLite saving reclaims unused space in the selected database. Save the two defaults to settings.ini using the Others scope in Display.
 
@@ -387,11 +383,11 @@ CSV is a compact interchange format for results. Use SQLite to keep raw detectio
 | FFmpeg / Browse | Specifies an FFmpeg executable with the required encoders |
 | Encoder | Video encoder, such as libx264 or an available hardware encoder |
 | Preset | Speed versus compression-efficiency tradeoff for the selected encoder |
-| Quality | Quality parameter for the selected encoder; not detection confidence, and values should not be compared directly across encoders |
+| Quality | Enter a value for the selected encoder. CRF for libx264 and libx265 and CQ for NVENC accept decimals such as 18.5. QSV uses integers |
 | Video timing | Source timing preserves decoded-picture timing; Constant frame rate (CFR) produces a uniform rate |
 | Speed / Output FPS | Playback speed and output picture rate; see §1.6.3 |
 | Output scan | Progressive (default) or Keep source fields |
-| Keep source audio | Synchronized with Display → Decoder → Sound |
+| Keep source audio | Include source audio for the selected intervals |
 | Render workers | CPU worker parallelism for exporting Overlay, not inference parallelism for Inference |
 
 ### 1.6.2 Export Procedure and Checks
@@ -401,12 +397,14 @@ See §1.6.3 for timing and speed; source timing is not a constant-frame-rate con
 With an annotation file alone, Export uses a black background and draws the selected boxes, trails, and HUD. It uses the stored resolution or the annotation canvas size, with the stored frame rate or 25 fps as the basis for Speed. Frame ranges and cropping are available.
 
 1. Save working annotations and configure the boxes, IDs, trail, Axis, Scale/grid, and Camera compensation to display.
-2. Click Export in File, then confirm the time range, image region, and encoding parameters in the nonmodal Export settings window; Settings can also be used to adjust them separately. This window does not lock the main interface or actively take focus when displayed; click an input field to edit normally.
+2. In **File**, **Export** and **Settings** open the same nonmodal **Export settings** window. Check the time range, picture range and encoding. On File, use the wheel over a description below a field to scroll horizontally. Select text and press Ctrl+C to copy it.
 3. For cropping, click Select area and drag on the image to create a selection; drag edge or corner handles to resize, or drag inside the selection to move it. Click Select area again to finish. The File page shows a selection preview, and a red band below the progress bar marks the export time range. After confirming Export, select an output file and view completion or failure information in the separate progress window.
 4. Check output resolution, source-picture identity, PTS, duration, field order, audio, colors, trail direction, text and compensated canvas.
 5. Export the complete range only after confirmation.
 
-The time range and image selection belong only to the current video session and are not written to settings.ini. Closing Export settings or pressing Cancel retains the entered range without starting export; reopening restores the current input. While the File page is in the foreground, the image selection mask and red range band below the progress bar remain visible; switching videos clears the range. Video export follows Display's Overlay renderer: Qt raster uses Qt drawing without creating an OpenGL context, while OpenGL uses retained rendering. Annotation elements use the current display settings in Display; cropping occurs after canvas composition, and the HUD is rearranged within the final image. YUV 4:2:0 encoding requires even dimensions; an odd width or height is padded by one pixel on the right or bottom.
+**Save** in Export settings remembers the encoding settings, speed and audio choice. The range and picture selection belong to this video. Save the annotation SQLite with Compact save unchecked or partly checked to restore them when reopening the project. Switching videos clears the selection. A specified output frame rate lasts for this video session. **Export** uses the current values once and leaves the saved defaults unchanged.
+
+Export follows the Overlay renderer in Display. The picture range crops the composed canvas, then the HUD is laid out inside the crop. With Fixed canvas, set rotation and rectification before selecting the range. W smaller than H produces portrait output with square pixels. YUV 4:2:0 pads an odd width or height by one pixel on the right or bottom.
 
 Canceling export does not undo annotation edits, but intermediate output from a canceled export must not be treated as a successful file. The video encoder and Overlay rendering backend operate separately: using a hardware encoder does not imply that boxes and trajectories are rendered by the GPU.
 
@@ -417,8 +415,8 @@ An export configured for NVENC tests hardware encoding before rendering. Windows
 **Choose the purpose first:** select Source timing to retain the original rhythm; select Constant frame rate (CFR) only when a uniform output picture rate is required. Speed takes priority over FPS.
 
 - Source timing keeps the selected decoded pictures and their corresponding annotations. Within a range, the output PTS interval is the source interval divided by Speed, retaining VFR variations. Unselected gaps are omitted between ranges. Output FPS is a read-only reference derived from input picture rate and speed, not a requirement that each VFR segment have that rate.
-- Speed is synchronized with the main-window Speed. In CFR mode, changing Output FPS before setting Speed in the export dialog changes the speed. After explicitly setting Speed, reducing FPS drops whole source pictures and their annotations without changing speed. Configurations requiring interpolation are unsupported; duplicating annotations at new intermediate times is not valid interpolation.
-- Keep source audio is synchronized with Display → Decoder → Sound. An existing audio stream follows the selected intervals and speed; no audio is invented. An annotation-only session cannot use true Source timing or preserve source fields/audio.
+- Editing Speed in the export window leaves preview speed unchanged. In CFR mode, setting Output FPS first adjusts speed. Set Speed first to keep it fixed when lowering FPS and sample whole pictures with their annotations. Settings that require synthesized frames are unavailable.
+- Keep source audio includes an available audio stream at the selected speed and intervals. Annotation-only export has no source audio, fields or source timestamps.
 
 **50i does not mean 50 complete progressive pictures/s.** It has 50 interlaced fields per second, ordinarily 25 decoded pictures/s; 50p has 50 complete progressive pictures/s. Check the decoded picture rate on File, e.g. 25 fps (50i), not a nominal field rate in the container. Progressive (default) preserves the first field and reconstructs missing lines, producing one progressive picture for each decoded source picture with the same annotation ID. For a 25-picture/s 50i source, 1× produces 25p and 2× produces 50p (the same source samples played twice as fast, not interpolation or recovery of the second field).
 

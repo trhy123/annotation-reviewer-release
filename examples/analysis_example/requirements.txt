@@ -1,6 +1,7 @@
-# Install the release's standalone backend from ./backend as documented in README.md.
 numpy>=1.26,<3
 pandas>=2.2,<4
+opencv-python-headless>=4.10,<5
+shapely>=2.1,<3
 scipy>=1.11,<2
 pytest>=7.4,<10
 threadpoolctl>=3.1

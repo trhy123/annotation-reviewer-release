@@ -37,6 +37,9 @@ FIT_ANGLE_DEG_TOL = 0.5
 HOMOGRAPHY_IMPROVEMENT_RATIO = 0.80
 LM_MAX_ITER = 80
 _INPUT_TO_SCALE = "input_to_scale_px"
+UNIFORM_SCALE = 'uniform-v2'
+PLANAR_SCALE = 'plane-v2'
+RULER_PLANE = 'restricted-ruler-v2'
 FIXED_LOCAL_FIELD = 'fixed-local-field-v2'
 RULER_LINE = 'ruler-line-v2'
 SCALE_EVIDENCE = 'scale-evidence-v2'
@@ -46,7 +49,7 @@ ANALYSIS_CROSS_AXIS = 'analysis_compatibility_default_equal_cross_axis'  # histo
 UPGRADE_CROSS_AXIS = 'upgrade_default_equal_cross_axis'
 CONFIRMED_CROSS_AXIS = 'user_confirmed_equal_cross_axis'
 MEASURED_CROSS_AXIS = 'measured_cross_axis'
-SCALE_REVIEW_VERSIONS = {'uniform-v2', FIXED_LOCAL_FIELD, RULER_LINE, SCALE_EVIDENCE, 'plane-v2', 'restricted-ruler-v2'}
+SCALE_REVIEW_VERSIONS = {UNIFORM_SCALE, FIXED_LOCAL_FIELD, RULER_LINE, SCALE_EVIDENCE, PLANAR_SCALE, RULER_PLANE}
 
 
 class _DerivedCalibration(dict):
@@ -1552,7 +1555,7 @@ def load_saved_calibration(value, fallback_scale_px_per_cm=math.nan):
             matrix = np.asarray(out.get('matrix_px_to_cm', out.get('matrix')), dtype=float).reshape(3, 3)
             if not np.isfinite(matrix).all() or np.linalg.matrix_rank(matrix) != 3:
                 return None
-            if out.get('geometry_engine_version') in {'plane-v2', 'restricted-ruler-v2'}:
+            if out.get('geometry_engine_version') in {PLANAR_SCALE, RULER_PLANE}:
                 _measurement_polygon(out.get('measurement_roi_px'))
         except (TypeError, ValueError):
             return None
@@ -1624,6 +1627,11 @@ def _json_numbers(value):
     return copy.deepcopy(value)
 
 
+def declared_uniform_scale(value: float) -> dict[str, Any]:
+    return dict(type='uniform', mean=float(value), geometry_engine_version=UNIFORM_SCALE,
+                uniform_basis='user_declared_uniform')
+
+
 def normalize_calibration(value: Any, fallback_scale_px_per_cm: Any = math.nan) -> float | dict[str, Any] | None:
     if isinstance(value, _DerivedCalibration):
         return value
@@ -1663,7 +1671,7 @@ def normalize_calibration(value: Any, fallback_scale_px_per_cm: Any = math.nan) 
         space = str(value.get("space", DEFAULT_SPACE) or DEFAULT_SPACE)
         if space not in VALID_SPACES:
             space = DEFAULT_SPACE
-        if engine == 'uniform-v2':
+        if engine == UNIFORM_SCALE:
             mean = _finite_float(value.get('mean'))
             if not math.isfinite(mean) or mean <= 0:
                 return None
@@ -1692,7 +1700,7 @@ def normalize_calibration(value: Any, fallback_scale_px_per_cm: Any = math.nan) 
         # Preserve explicit matrix models as authoritative, while retaining all
         # raw lines/constraints used to create them.
         matrix = value.get("matrix_px_to_cm", value.get("matrix"))
-        if engine in {'plane-v2', 'restricted-ruler-v2'}:
+        if engine in {PLANAR_SCALE, RULER_PLANE}:
             try:
                 _measurement_polygon(value.get('measurement_roi_px'))
             except (TypeError, ValueError):
@@ -1880,8 +1888,8 @@ def calibration_metric_evidence(value):
     data = cal if isinstance(cal, dict) else {}
     version = data.get('geometry_engine_version', 'legacy-scale-v1')
     quality = {
-        'plane-v2': 'plane_constraints_compatible',
-        'restricted-ruler-v2': 'conditional_plane',
+        PLANAR_SCALE: 'plane_constraints_compatible',
+        RULER_PLANE: 'conditional_plane',
         FIXED_LOCAL_FIELD: 'exploratory_local_field',
         RULER_LINE: 'longitudinal_only',
         SCALE_EVIDENCE: 'observations_only',
@@ -1951,7 +1959,7 @@ def _validate_plane_rulers(model, lengths, angles, lines, weights, support, seed
     is conservative review evidence, not a calibrated confidence interval.
     """
     ids = sorted({row['line_id'] for row in lengths} | {c[key] for c in angles for key in ('line_a', 'line_b')})
-    length_rows, angle_rows, rulers, invalid = [], [], [], 0
+    length_rows, angle_rows, rulers, invalid = [], [], [], []
     skipped, uncertain = [], []
     if len(ids) > 12:
         ids = [ids[i] for i in np.linspace(0, len(ids) - 1, 12, dtype=int)]
@@ -1981,18 +1989,18 @@ def _validate_plane_rulers(model, lengths, angles, lines, weights, support, seed
             fitted = _lm_fit(model, train, train_angles, lines, seed, weights=train_weights)
             if (not fitted['converged']
                     or _condition_label(fitted['condition'], fitted['rank'], required) not in ('Good', 'Weak')):
-                invalid += 1
+                invalid.append(ruler)
                 continue
             matrix = fitted['matrix']
             design = _finite_difference_jacobian(fitted['params'], model, train, train_angles, lines) * train_weights[:, None]
         if not _same_projection_branch(matrix, support, (0., 0.)).all():
-            invalid += 1
+            invalid.append(ruler)
             continue
         measured = [row for row, held in zip(lengths, length_held) if held]
         measured_angles = [row for row, held in zip(angles, angle_held) if held]
         validation = _constraint_fit_summary(matrix, measured, measured_angles, lines)
         if validation['invalid_count']:
-            invalid += 1
+            invalid.append(ruler)
             continue
         covariance = np.linalg.pinv(design.T @ design)
         if model == 'uniform':
@@ -2030,7 +2038,7 @@ def _validate_plane_rulers(model, lengths, angles, lines, weights, support, seed
             else:
                 angle_rows.append(decorated)
     return dict(cv_length_predictions=length_rows, cv_angle_predictions=angle_rows, cv_rulers=rulers,
-                cv_n_rulers=len(rulers), cv_invalid_holdouts=invalid, cv_n_holdouts=len(length_rows),
+                cv_n_rulers=len(rulers), cv_invalid_holdouts=len(invalid), cv_invalid_rulers=invalid, cv_n_holdouts=len(length_rows),
                 cv_skipped_rulers=skipped, cv_uncertain_rulers=uncertain,
                 cv_max_length_error_pct=max((row['error_pct'] for row in length_rows), default=None),
                 cv_max_angle_error_deg=max((abs(row['error_deg']) for row in angle_rows), default=None),
@@ -2257,12 +2265,12 @@ def fit_planar_calibration(bars, constraints, *, pixel_corners, click_sigma_px=1
     diag.update({k: v for k, v in result.items() if k != 'calibration'}, fit_status=result['status'])
     if model == 'uniform':
         result['calibration'] = normalize_calibration(dict(type='uniform', lines=lines, constraints=cons,
-            mean=1. / candidates[model]['matrix_px_to_cm'][0][0], geometry_engine_version='uniform-v2',
+            mean=1. / candidates[model]['matrix_px_to_cm'][0][0], geometry_engine_version=UNIFORM_SCALE,
             fit_engine_version='plane-fit-7512-click-family-v1',
             uniform_basis='measured_multiple_directions', measurement_roi_px=roi.tolist(), diagnostics=diag))
         return result
     result['calibration'] = normalize_calibration(dict(type=model, lines=lines, constraints=cons,
-        matrix_px_to_cm=candidates[model]['matrix_px_to_cm'], geometry_engine_version='plane-v2',
+        matrix_px_to_cm=candidates[model]['matrix_px_to_cm'], geometry_engine_version=PLANAR_SCALE,
         fit_engine_version='plane-fit-7512-click-family-v1',
         measurement_roi_px=roi.tolist(), diagnostics=diag))
     return result
@@ -2412,7 +2420,7 @@ def _refine_ruler_coefficients(real_cm, observed_px, coefficients):
     return [float(params[0] * span / length), float(params[1] * span), float(params[2] / length)]
 
 
-def fit_ruler_line(line, *, positive_direction_px, click_sigma_px=1.):
+def fit_ruler_line(line, *, positive_direction_px, click_sigma_px=1., explicit_projection=False):
     """Determine the signed along-ruler metric from measured consecutive ticks."""
     lines, measured = prepare_ruler_evidence([line], [])
     if not measured:
@@ -2430,7 +2438,10 @@ def fit_ruler_line(line, *, positive_direction_px, click_sigma_px=1.):
     direction = float(positive @ fit['unit_px'])
     if not math.isfinite(direction) or abs(direction) < 1e-10 or not math.isfinite(click_sigma_px) or click_sigma_px <= 0:
         raise ValueError('Supply an along-line positive direction and positive click uncertainty')
-    if np.max(np.abs(linear_residual)) <= math.sqrt(2.) * click_sigma_px:
+    # An explicit three-tick projection has enough observations to solve exactly.
+    # Auto still prefers uniform spacing within the declared click uncertainty.
+    tolerance = 1e-7 if explicit_projection and len(points) == 3 else math.sqrt(2.) * click_sigma_px
+    if np.max(np.abs(linear_residual)) <= tolerance:
         fit.update(type='uniform_1d', coeff=[q[-1] / s[-1], 0., 0.])
     elif len(points) > 3:
         fit['coeff'] = _refine_ruler_coefficients(s, q, fit['coeff'])
@@ -2482,8 +2493,9 @@ def ruler_cross_axis_preset(line, *, click_sigma_px=1.):
                 reference_px=points[0].tolist(), provisional=provisional)
 
 
-def ruler_line_calibration(line, *, positive_direction_px, click_sigma_px=1.):
-    ruler = fit_ruler_line(line, positive_direction_px=positive_direction_px, click_sigma_px=click_sigma_px)
+def ruler_line_calibration(line, *, positive_direction_px, click_sigma_px=1., explicit_projection=False):
+    ruler = fit_ruler_line(line, positive_direction_px=positive_direction_px, click_sigma_px=click_sigma_px,
+                           explicit_projection=explicit_projection)
     points = ruler['line']['points']
     mean = np.linalg.norm(np.subtract(points[-1], points[0])) / ruler['length_cm']
     return _DerivedCalibration(type='ruler_1d', space=DEFAULT_SPACE, lines=[ruler['line']], mean=float(mean),
@@ -2575,7 +2587,7 @@ def restricted_ruler_calibration(ruler, *, cross_direction_px, cross_scale_px_pe
     if len(roi) < 3 or not _same_projection_branch(matrix, support, ruler['origin_px']).all():
         raise ValueError('Restricted ruler plane crosses a projective horizon in the requested domain')
     return normalize_calibration(dict(type='homography' if c else 'affine', lines=[ruler['line']],
-        matrix_px_to_cm=matrix.tolist(), geometry_engine_version='restricted-ruler-v2',
+        matrix_px_to_cm=matrix.tolist(), geometry_engine_version=RULER_PLANE,
         measurement_roi_px=roi.tolist(), positive_direction_px=ruler['positive_direction_px'],
         cross_direction_px=cross.tolist(), cross_scale_px_per_cm=cross_scale_px_per_cm,
         cross_scale_reference_px=reference.tolist(), diagnostics=dict(fit_status='assumed_cross_axis',
@@ -2592,7 +2604,8 @@ def fit_directional_scale(lines, measured, constraints, *, pixel_corners, reques
     if main is None:
         raise ValueError('Ruler-based Scale requires measured parallel rulers.')
     direction = line_direction(main) * (-1 if reverse else 1)
-    ruler = ruler_line_calibration(main, positive_direction_px=direction, click_sigma_px=click_sigma_px)
+    ruler = ruler_line_calibration(main, positive_direction_px=direction, click_sigma_px=click_sigma_px,
+                                   explicit_projection=requested == 'restricted')
     ruler_reviews = [ruler['ruler_fit']['observation_review']]
     for check in measured:
         if check is not main:
@@ -2614,7 +2627,7 @@ def fit_directional_scale(lines, measured, constraints, *, pixel_corners, reques
         if c or cross is not None:
             raise ValueError('Measured intervals do not support Uniform.')
         cal = normalize_calibration(dict(type='uniform', mean=ruler['mean'],
-            measurement_roi_px=_measurement_polygon(pixel_corners).tolist(), geometry_engine_version='uniform-v2',
+            measurement_roi_px=_measurement_polygon(pixel_corners).tolist(), geometry_engine_version=UNIFORM_SCALE,
             uniform_basis='confirmed_isotropic'))
     else:
         cal = restricted_ruler_calibration(ruler['ruler_fit'], pixel_corners=pixel_corners, **transverse)
@@ -3638,6 +3651,25 @@ def _bounded_planar_ticks(lower, upper, centre, step, limit):
     return np.asarray(sorted(levels), dtype=float) * step
 
 
+def origin_axis_rotation(calibration, origin, endpoint, *, y_axis=False, y_up=False):
+    """Express a free two-point vector in the metric plane, independently of its datum."""
+    if isinstance(calibration, dict) and calibration.get('type') in ('ruler_1d', 'scale_evidence'):
+        return None
+    if calibration is None:
+        direction = np.subtract(endpoint, origin)
+    elif planar_calibration_matrix(calibration) is not None:
+        direction = planar_metric_points(calibration, [endpoint], origin)[0]
+    else:
+        direction = pixels_to_metric(calibration, [endpoint], origin_px=origin)[0]
+    norm = np.linalg.norm(direction)
+    if not np.isfinite(norm) or norm < 1e-12:
+        return None
+    x, y = direction / norm
+    if y_axis:
+        x, y = (-y, x) if y_up else (y, -x)
+    return np.array([[x, y], [y, -x] if y_up else [-y, x]])
+
+
 def grid_polylines(
     value: Any,
     width_px: float,
@@ -3647,6 +3679,7 @@ def grid_polylines(
     grid_cm: float = 5.0,
     samples: int = 33,
     max_lines: int = 300,
+    axis_rotation=None,
     pixel_corners: np.ndarray | None = None,
     scope: str = 'canvas',
 ) -> list[list[list[float]]]:
@@ -3664,13 +3697,33 @@ def grid_polylines(
     step = _finite_float(grid_cm)
     if cal is None or not math.isfinite(step) or step <= 0:
         return []
-    if isinstance(cal, dict) and cal['type'] in {'ruler_1d', 'scale_evidence'}:
+    if isinstance(cal, dict) and cal['type'] == 'scale_evidence':
         return []
     w, h = max(1.0, float(width_px)), max(1.0, float(height_px))
     ox, oy = float(origin_px[0]), float(origin_px[1])
     if pixel_corners is None:
         pixel_corners = np.array([[0., 0.], [w, 0.], [w, h], [0., h]])
     pixel_corners = np.asarray(pixel_corners, dtype=float)
+    if isinstance(cal, dict) and cal['type'] == 'ruler_1d':
+        # Only longitudinal distance is known. Cross-lines are visual guides.
+        native, view = _calibration_view_parts(cal) if _INPUT_TO_SCALE in cal else (cal, np.eye(3))
+        fit = native['ruler_fit']
+        unit = np.asarray(fit['unit_px'])
+        basis = np.array([unit, [-unit[1], unit[0]]])
+        start = np.asarray(fit['origin_px'])
+        polygon = (_apply_matrix(view, pixel_corners) - start) @ basis.T
+        length = fit['length_cm']
+        a, b, c = fit['coeff']
+        along = np.dot(_apply_matrix(view, [[ox, oy]])[0] - start, unit)
+        shift = (along-b)/(a-c*along) if abs(a-c*along) > 1e-12 else 0.
+        if not 0 <= shift <= length:
+            shift = 0.
+        step *= max(1, math.ceil(length / step / max(1, max_lines-1)))
+        ticks = np.arange(math.ceil(-shift/step), math.floor((length-shift)/step)+1)*step + shift
+        positions = (a*ticks+b)/(1+c*ticks)
+        inverse = np.linalg.inv(view)
+        return [_apply_matrix(inverse, start + line @ basis).tolist()
+                for line in _planar_grid_segments(polygon, positions, ())]
     plane = planar_calibration_matrix(cal)
     pixel_corners = grid_display_polygon(cal, pixel_corners, (ox, oy), scope)
     if len(pixel_corners) < 3:
@@ -3696,6 +3749,8 @@ def grid_polylines(
         boundary = pixel_corners + t * (np.roll(pixel_corners, -1, axis=0) - pixel_corners)
     metric_boundary = (planar_metric_points(cal, boundary, (ox, oy)) if plane is not None
                        else pixels_to_metric(boundary_cal, boundary.reshape(-1, 2), origin_px=boundary_origin))
+    if axis_rotation is not None:
+        metric_boundary = metric_boundary @ np.asarray(axis_rotation).T
     valid = metric_boundary[np.isfinite(metric_boundary).all(axis=1)]
     if len(valid) == 0 or (plane is not None and len(valid) != len(pixel_corners)):
         return []
@@ -3710,6 +3765,8 @@ def grid_polylines(
         return []
     if plane is not None and ratio > 1:
         centre = planar_metric_points(cal, [pixel_corners.mean(axis=0)], (ox, oy))[0]
+        if axis_rotation is not None:
+            centre = np.asarray(axis_rotation) @ centre
         xs = _bounded_planar_ticks(xmin, xmax, centre[0], step, max(4, max_lines // 2))
         ys = _bounded_planar_ticks(ymin, ymax, centre[1], step, max(4, max_lines // 2))
     else:
@@ -3727,6 +3784,8 @@ def grid_polylines(
         metric_lines.extend(np.column_stack([x_samples, np.full(n, yv)]) for yv in ys)
     if not metric_lines:
         return []
+    if axis_rotation is not None:
+        metric_lines = [line @ axis_rotation for line in metric_lines]
     if plane is None:
         return adaptive_grid_segments(metric_lines, lambda pts: metrics_to_pixel(cal, pts, origin_px=(ox, oy)), .45)
     try:

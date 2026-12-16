@@ -6,6 +6,8 @@
 
 Display settings primarily affect display, decoding, playback, and runtime resources. Some take effect immediately; use Save settings for persistent changes. The root-level `settings.ini` stores appearance, decoding and inference parameters, path preferences, field mappings, and encoding configuration. The current video's postprocessing test cache and start/end frames, video export time range and image crop, and target-only annotation-saving option are session state, not written to the INI, and are recreated when videos change.
 
+With Compact save unchecked or partly checked, project Save and Save as store display styles in SQLite. These include box and grid styles, HUD, Anchor visibility, View Geometry, Always trail IDs, Color, Overlay renderer, trajectory picking and the saved export range and crop. Only explicit ID colors are stored. Other IDs use the automatic palette. Checking Compact save fully removes project styles and export selections from the saved file. Projects without saved styles use the application defaults. Decoder devices and local executable paths remain machine settings.
+
 Settings sections and keys retain the logical order defined by the platform template. New custom keys follow the known settings.
 
 Hover over a window label for a setting explanation, or over a field/drop-down for its full current content. Buttons and checkboxes describe their actions. Ordinary mouse-wheel movement should not accidentally change input values.
@@ -138,7 +140,7 @@ Existing `[id_groups]` are preserved where possible, and new classes are appende
 
 **Language** defaults to **English**, with **简体中文** (Simplified Chinese) also available. The change applies immediately to existing windows, tooltips, and status text, retaining the current document, selection, and editing drafts. Use **Save settings** for Others or All to retain the choice for the next run. It does not translate or rewrite user-entered classes, IDs, paths, notes, or annotation data. Verification-list titles, buttons, column names, and built-in statuses follow the same language setting, while internal CSV values remain unchanged.
 
-**Theme**, beside Language, selects Follow system (default), Light, or Dark for this application. It applies immediately; save Others or All to retain it. Classes appears before UI size in this group. Axis, Metric grid, and Camera canvas are between Trajectory picking and HUD.
+**Theme**, beside Language, selects Follow system (default), Light, or Dark for this application. It applies immediately; save Others or All to retain it. Classes appears before UI size in this group. Axis, Metric grid, and View Geometry are between Trajectory picking and HUD.
 
 The bottom-left **Frame: / Time:** selector changes the navigation input, total display, and timeline ticks together. The choice is saved/reset with Others or All (`ui/timeline_units`); it does not change the integer frame numbers used in annotations and edit ranges.
 

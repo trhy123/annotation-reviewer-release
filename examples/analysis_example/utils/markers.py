@@ -14,12 +14,16 @@ DEFAULT_TYPES = {
     'analysis_end_frame': ('End', 'frame', 'Last frame of the analysis range.'),
     'capture_frame': ('Capture', 'frame', 'Frame used as the capture and alignment reference.'),
     'origin': ('Origin', 'coordinate', 'Coordinate axis origin and its reference frame.'),
+    'x_positive': ('+X', 'direction', 'Positive X direction. Pick the start and end on one frame.'),
+    'y_positive': ('+Y', 'direction', 'Positive Y direction. Pick the start and end on one frame.'),
     'hive': ('Hive', 'coordinate', 'Hive entrance and its reference frame.'),
     'captor_id_at_capture': ('Captor', 'box_id', 'ID of the captor at Capture.'),
     'victim_id_at_capture': ('Victim', 'box_id', 'ID of the victim at Capture.'),
     'review_notes': ('Notes', 'text', 'Notes about this annotation segment.'),
 }
-MARKER_KINDS = {'frame': 'Frame', 'coordinate': 'Coordinate', 'box_id': 'Box ID', 'text': 'Text'}
+AXIS_KEYS = ('x_positive', 'y_positive')
+LOCKED_MARKERS = ('origin', *AXIS_KEYS)
+MARKER_KINDS = {'direction': 'Direction', 'frame': 'Frame', 'coordinate': 'Coordinate', 'box_id': 'Box ID', 'text': 'Text'}
 HIVE_REFERENCE = '${origin}'
 _ANALYSIS_MARKER = re.compile(r'analysis_(start|end)_frame(?:_([2-9]|[1-9][0-9]+))?')
 _REFERENCE = re.compile(r'\$\{([A-Za-z][A-Za-z0-9_]*)\}')
@@ -46,12 +50,17 @@ def default_marker_kind(key):
 def with_origin(rows):
     """Keep the Axis origin canonical while allowing its display settings to vary."""
     result = list(rows)
-    origin = dict(key='origin', kind='coordinate', name='', tip='', enabled=True, style={})
-    for index, row in enumerate(result):
-        if row['key'] == 'origin':
-            result[index] = dict(origin, enabled=row.get('enabled', True), tip=row.get('tip', ''))
-            return result
-    result.insert(3, origin)
+    for key in LOCKED_MARKERS:
+        index = next((i for i, row in enumerate(result) if row['key'] == key), None)
+        row = result[index] if index is not None else {}
+        canonical = dict(key=key, kind=default_marker_kind(key), name='', tip=row.get('tip', ''),
+                         enabled=row.get('enabled', True), style={} if key == 'origin' else row.get('style', {}))
+        if index is None:
+            insert = 3 if key == 'origin' else next(i for i, r in enumerate(result)
+                                                     if r['key'] == 'origin') + LOCKED_MARKERS.index(key)
+            result.insert(insert, canonical)
+        else:
+            result[index] = canonical
     return result
 
 
@@ -61,8 +70,8 @@ def marker_definitions(session):
 
 
 def marker_input_kind(key, definitions):
-    if key == 'origin':
-        return 'coordinate'
+    if key in LOCKED_MARKERS:
+        return default_marker_kind(key)
     return next((row['kind'] for row in definitions or () if row['key'] == key), default_marker_kind(key))
 
 
@@ -72,7 +81,13 @@ def default_marker_types():
 
 
 def clean_marker_style(kind, style):
-    if kind == 'coordinate':
+    if kind == 'direction':
+        defaults = dict(start='none', end='arrow', size=14., outline=2., fill='#ffe600', border='#000000')
+        style = {key: style.get(key, value) for key, value in defaults.items()}
+        if any(style[key] not in ('none', 'arrow', 'circle', 'square') for key in ('start', 'end')):
+            raise ValueError('Invalid direction marker style.')
+        fields = ('fill', 'border')
+    elif kind == 'coordinate':
         defaults = {'symbol': '▲', 'size': 24.0, 'outline': 2.0, 'fill': '#ffe600', 'border': '#000000'}
         style = {**defaults, **style}
         style = {key: style[key] for key in defaults}
@@ -112,6 +127,8 @@ def marker_value(session, key, values=None, *, kind=None):
         value = values[key]
         # Retyping keeps the stored value. An incompatible value is empty in the new editor.
         if kind == 'coordinate' and not (isinstance(value, dict) or reference_key(value)):
+            return None
+        if kind == 'direction' and not (isinstance(value, dict) and value.get('direction_px')):
             return None
         if kind in ('frame', 'box_id') and (type(value) is not int or (kind == 'frame' and value < 1)):
             return None
@@ -166,6 +183,18 @@ def parse_marker_value(kind, text, frame):
         text = str(text if text is not None else '').strip()
         if not text:
             return None
+    if kind == 'direction':
+        if isinstance(text, dict):
+            text = marker_text(text)
+        match = re.fullmatch(r'\s*(-?\d+)\s*,\s*(-?\d+)\s*(?:--|→|->|,|;)\s*(-?\d+)\s*,\s*(-?\d+)'
+                             r'(?:\s*(?:,\s*(\d+)|\(Frame=(\d+)\)))?\s*', text, re.I)
+        if not match:
+            raise ValueError('Enter x1, y1 -- x2, y2 (Frame=n).')
+        x, y, u, v = map(int, match.groups()[:4])
+        fid = int(match[5] or match[6] or frame)
+        if fid < 1 or (x, y) == (u, v):
+            raise ValueError('Choose two different points on the same frame.')
+        return dict(x=x, y=y, direction_px=[u, v], frame=fid, kind='direction')
     if kind == 'coordinate':
         if reference_key(text):
             return text
@@ -194,6 +223,9 @@ def parse_marker_value(kind, text, frame):
 
 def marker_text(value):
     if isinstance(value, dict):
+        if value.get('kind') == 'direction':
+            u, v = value['direction_px']
+            return f"{value['x']}, {value['y']} -- {u}, {v} (Frame={value['frame']})"
         return f"{value['x']}, {value['y']} (Frame={value.get('frame') or 1})"
     return '' if value is None else str(value)
 

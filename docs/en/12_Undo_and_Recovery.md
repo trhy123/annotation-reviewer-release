@@ -95,9 +95,9 @@ Explicitly save a named snapshot and annotation file before branching. Complete 
 
 ### 12.5.3 Saving Before Image Identity Verification Is Complete
 
-Formal outputs use frame numbers in actual decoding order. If video indexing is incomplete or edits retain image references awaiting verification, Save / Save as waits for indexing and edit record reconciliation before continuing; waiting does not mean the file has been written. Old image references restored from snapshots must also pass this check.
+**Wait and save** writes after reconciliation with the exact index. **Save estimated copy** writes a new SQLite file marked `geometry_timeline.frame_mapping = provisional`. It keeps the current estimates and leaves the original session dirty. Use a recovery snapshot to keep undo history and picture references.
 
-If `Frame mapping pending` appears, inspect the reported error and the FFprobe path in Display → Decoder. After correction, click Save / Save as again to retry failed indexing; choosing a different output filename cannot bypass image identity verification.
+If indexing fails, check the error and the FFprobe path in Display → Decoder, then retry. Save the corrected positions from the original session.
 
 To preserve work before resolving the problem, pause automatic tracking first; Apply trajectory curve previews or explicitly discard them. Then use Display → Others → Manual snapshot → Save as... to save a named `.pkl`, and wait for `Snapshot saved`. Executed Continuous steps and local undo records can be retained in the snapshot without ending the session solely for backup. This does not require Recovery to be enabled and does not create a formal annotation file. After restoring the snapshot, complete indexing reconciliation, verify the data, and save formal results.
 

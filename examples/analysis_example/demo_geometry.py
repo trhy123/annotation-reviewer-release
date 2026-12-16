@@ -40,14 +40,20 @@ def geometry_fixture():
     frames = range(1, len(poses) + 1)
     anchors = [[30, 30], [120, 35], [40, 95], [115, 90]]
     camera_geometry = backend_module('core.camera_geometry')
+    timeline = dict(pts_us=pts_us, end_us=end_us, decoded_picture_count=len(poses),
+                    experiment_time=dict(mode='original', evidence='Synthetic acquisition timestamps.'))
+    review = dict(policy=camera_geometry.CAMERA_REVIEW_POLICY, timeline=timeline,
+                  roi_px=[[0, 0], [160, 0], [160, 120], [0, 120]],
+                  observation_sigma_px=1., max_disagreement_px=2.)
     saved_camera = backend_module('core.camera_solution').freeze_camera_solution(
-        dict(enabled=True, model='similarity', geometry_engine_version=camera_geometry.CAMERA_ENGINE_V2,
-             geometry_reference_frame=1, keyframes={str(frame): source_px(anchors, frame).tolist()
+        dict(enabled=True, model='similarity', geometry_engine_version=camera_geometry.FLOAT_CAMERA,
+             geometry_reference_frame=1, review=review, keyframes={str(frame): source_px(anchors, frame).tolist()
                                                    for frame in frames}),
         len(poses), frame_count_source='synthetic_decoded_picture_count')
     scale_engine = backend_module('core.scale_calibration')
     scale = scale_engine.calibration_to_json_value(dict(
-        type='affine', matrix_px_to_cm=[[.1, .05, 0.], [0., .2, 0.], [0., 0., 1.]],
+        type='affine', geometry_engine_version=scale_engine.PLANAR_SCALE,
+        matrix_px_to_cm=[[.1, .05, 0.], [0., .2, 0.], [0., 0., 1.]],
         measurement_roi_px=[[20., 20.], [125., 20.], [125., 100.], [20., 100.]],
         lines=[dict(id=f'L{index}', points=[reference_px(*a).tolist(), reference_px(*b).tolist()],
                     segments_cm=[float(np.linalg.norm(np.subtract(a, b)))], reference_frame=1, placement_frame=1)
@@ -62,8 +68,8 @@ def geometry_fixture():
     endpoint = observed_marker(3, 1, 5)
     marker['direction_px'] = [endpoint['x'], endpoint['y']]
     metadata = dict(info_video=dict(fps=50, width=160, height=120, total_frames=len(poses)),
-                    geometry_timeline=dict(pts_us=pts_us, end_us=end_us, decoded_picture_count=len(poses)),
-                    info_points=dict(markers=dict(origin=observed_marker(0, 0, 3), hive='${origin}', beacon=marker)),
+                    geometry_timeline=timeline,
+                    info_points=dict(markers=dict(origin=observed_marker(0, 0, 3), beacon=marker)),
                     scale_calibration=scale, camera_anchor_keyframes=saved_camera)
     source = np.array([source_px(reference_px(*point), frame) for frame, point in zip(frames, points_cm)])
     rows = pd.DataFrame(dict(frame=list(frames), track_id=1, x=source[:, 0], y=source[:, 1],
@@ -92,7 +98,6 @@ def verify_geometry(annotation, truth_path):
 
     np.testing.assert_allclose(rows[['registered_x_cm', 'registered_y_cm']], truth['positions_cm'], atol=1e-8)
     np.testing.assert_allclose(origin['position_cm'], truth['origin_cm'], atol=1e-8)
-    np.testing.assert_allclose(contract['markers']['hive']['position_cm'], truth['origin_cm'], atol=1e-8)
     np.testing.assert_allclose(marker['position_cm'], truth['marker_cm'], atol=1e-8)
     np.testing.assert_allclose(marker['direction_deg'], truth['marker_direction_deg'], atol=1e-8)
     relative = rows.loc[rows.frame.le(3), ['x', 'y']].to_numpy() - np.array(marker['position_cm'])

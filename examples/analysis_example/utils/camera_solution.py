@@ -16,8 +16,8 @@ import zlib
 
 import numpy as np
 
-from ar_analysis_geometry.core.camera_geometry import (
-    CAMERA_ENGINE_V1, TrailCameraMotion, camera_geometry_fingerprint, saved_camera_motion,
+from .camera_geometry import (
+    INTEGER_CAMERA, TrailCameraMotion, camera_geometry_fingerprint, saved_camera_motion,
 )
 
 SOLUTION_SCHEMA = 'camera-solution-v1'
@@ -132,7 +132,7 @@ def freeze_camera_solution(camera, total_frames, *, frame_count_source='declared
     solution = dict(schema=SOLUTION_SCHEMA, encoding=SOLUTION_ENCODING, frame_start=1, frame_count=count,
                     frame_count_source=str(frame_count_source),
                     reference_frame=int(fitted.reference_frame),
-                    geometry_engine_version=evidence.get('geometry_engine_version', CAMERA_ENGINE_V1),
+                    geometry_engine_version=evidence.get('geometry_engine_version', INTEGER_CAMERA),
                     review_policy=(evidence.get('review') or {}).get('policy'),
                     input_fingerprint=camera_geometry_fingerprint(evidence),
                     matrices_sha256=hashlib.sha256(raw).hexdigest(),
@@ -154,7 +154,7 @@ class SavedCameraSolution:
         self.solution_status = status
         self.solution_sha256 = solution['id'] if solution is not None else None
         self.key = SOLUTION_SCHEMA + ':' + (self.solution_sha256 or status)
-        self.engine_version = camera.get('geometry_engine_version', CAMERA_ENGINE_V1)
+        self.engine_version = camera.get('geometry_engine_version', INTEGER_CAMERA)
         self.active = _active(camera)
         self.samples = (((), ()),) if self.active else ()
         self.legacy_motion = {}

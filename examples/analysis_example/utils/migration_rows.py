@@ -4,7 +4,7 @@ import hashlib
 import numpy as np
 import pandas as pd
 
-from ar_analysis_geometry.core.annotation_geometry import geometry_fingerprint
+from .annotation_geometry import geometry_fingerprint
 
 
 def _json_safe(value):
@@ -74,7 +74,7 @@ def source_scope(rows, project, count):
 
 def verified_exclusion_uids(db, metadata):
     """Validate a published receipt in the same read transaction as the source rows."""
-    from ar_analysis_geometry.core.scale_calibration import scale_definition_fingerprint
+    from .scale_calibration import scale_definition_fingerprint
 
     revision = metadata.get('geometry_revision') or {}
     if revision.get('policy') != 'saved-geometry-revision-v2':
