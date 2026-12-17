@@ -23,6 +23,8 @@ Select a value cell, click **Set**, then pick the coordinate or box in the canva
 
 Click the `【`, `】`, or `↑` timeline marker to navigate to an analysis boundary or Capture. On that frame, frame marker labels and any events on the same frame use the Events HUD style. Preview and demonstration export with HUD enabled use the same labels.
 
+While **Edit → Markers** is active, the timeline shows Coordinate placement frames. Custom coordinates use their own symbols. Origin uses `⁜` in the interface text color, with a larger cross when the font lacks this glyph. Origin has priority at a shared frame.
+
 ## 11.3 Marker Field Definitions
 
 | Marker | Internal field | Definition |

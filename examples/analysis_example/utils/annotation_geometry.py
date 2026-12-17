@@ -12,7 +12,7 @@ from .analysis_clock import resolve_analysis_timeline
 
 from .camera_geometry import camera_geometry_fingerprint, transform_points_homography
 from .camera_solution import analysis_camera_motion
-from .scale_calibration import (calibration_measurement_domain, calibration_metric_evidence,
+from .scale_calibration import (extend_measurement_domain, calibration_measurement_domain, calibration_metric_evidence,
                                     calibration_to_json_value, pixels_to_metric, planar_calibration_matrix,
                                     planar_metric_points, resolve_effective_scale_calibration, origin_axis_rotation,
                                     scale_definition_fingerprint)
@@ -158,6 +158,16 @@ def registered_annotation_rows(rows, metadata, *, scale_mode='analysis_compatibi
         ruler[mapped] = ruler_axis_positions(calibration, native[mapped]) - (shift if np.isfinite(shift) else 0.)
         status[mapped] = 'outside_ruler_support'
         status[np.isfinite(ruler)] = 'valid_1d'
+    if dimension == '2d':
+        positions = [m['native'] for m in markers.values()]
+        for marker in markers.values():
+            point = marker['observation'] or {}
+            if point.get('direction_px') is not None:
+                positions.append(marker_native(point.get('direction_observation') or point, point['direction_px']))
+        grown = extend_measurement_domain(calibration, np.vstack((native, positions)))
+        if grown is not calibration:
+            calibration = cal = grown
+            evidence = calibration_metric_evidence(cal)
     planar = planar_calibration_matrix(calibration) is not None
 
     axis = next((key for key in ('x_positive', 'y_positive') if

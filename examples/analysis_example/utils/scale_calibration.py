@@ -1848,6 +1848,52 @@ def planar_metric_points(value, points, origin_px):
     return mapped
 
 
+def extend_measurement_domain(value, points):
+    """Grow automatic support in Scale reference pixels, preserving every fitted coefficient."""
+    if (not isinstance(value, dict) or (value.get('scale_editor') or {}).get('area', 'canvas') != 'canvas'
+            or _INPUT_TO_SCALE in value or value.get('space', 'source') != 'source'):
+        return value
+    field = value.get('geometry_engine_version') == FIXED_LOCAL_FIELD
+    if field:
+        if value.get('field_domain_review') != 'sampled_no_fold':
+            return value
+        x0, y0, x1, y1 = value['field_domain_px']
+    elif value.get('measurement_roi_px') is not None:
+        roi = np.asarray(value['measurement_roi_px'], float)
+        (x0, y0), (x1, y1) = roi.min(axis=0), roi.max(axis=0)
+        if {tuple(p) for p in roi} != {(x0, y0), (x0, y1), (x1, y0), (x1, y1)}:
+            return value
+    else:
+        return value
+    pts = np.asarray(points, float).reshape(-1, 2)
+    pts = pts[np.isfinite(pts).all(axis=1)]
+    if not field:
+        matrix = planar_calibration_matrix(value)
+        if matrix is None:
+            return value
+        pts = pts[_same_projection_branch(matrix, pts, ((x0+x1)/2, (y0+y1)/2))]
+    if not len(pts):
+        return value
+    left, top = np.minimum((x0, y0), pts.min(axis=0)).tolist()
+    right, bottom = np.maximum((x1, y1), pts.max(axis=0)).tolist()
+    rect = [left, top, right, bottom]
+    if rect == [x0, y0, x1, y1]:
+        return value
+    corners = [[left, top], [right, top], [right, bottom], [left, bottom]]
+    if field:
+        trial = dict(value, field_domain_px=rect)
+        if not _regular_field_domain(trial):
+            return value
+        if 'measurement_roi_px' in trial:
+            trial['measurement_roi_px'] = corners
+    else:
+        from .camera_geometry import projection_domain_mask
+        if not projection_domain_mask([matrix], corners)[0]:
+            return value
+        trial = dict(value, measurement_roi_px=corners)
+    return _DerivedCalibration(trial) if isinstance(value, _DerivedCalibration) else trial
+
+
 def calibration_measurement_domain(value, points):
     """Test the saved support in its definition frame. Legacy models lack a declared ROI."""
     cal = normalize_calibration(value)
@@ -3091,15 +3137,22 @@ def fixed_local_field(value, *, anchor_px, domain_px, softening_px=None):
     cal = _DerivedCalibration(native, geometry_engine_version=FIXED_LOCAL_FIELD,
                               field_anchor_px=anchor.tolist(), field_domain_px=rect.tolist(),
                               field_softening_px=softening)
-    # Resolve features at the softening scale. Also check each queried point below.
-    nx, ny = np.clip(np.ceil(extent / softening).astype(int) + 1, 33, 129)
-    x, y = np.meshgrid(np.linspace(rect[0], rect[2], nx), np.linspace(rect[1], rect[3], ny))
-    determinant = np.linalg.det(_field_jacobian(cal, np.column_stack((x.ravel(), y.ravel()))))
-    valid = bool(np.isfinite(determinant).all() and (determinant > 1e-12).all())
+    valid = _regular_field_domain(cal)
     cal['field_domain_review'] = 'sampled_no_fold' if valid else 'fold_or_invalid_derivative'
     cal['diagnostics'] = dict(cal.get('diagnostics', {}), fit_status='exploratory_fixed_field',
                               domain_status=cal['field_domain_review'])
     return cal
+
+
+def _regular_field_domain(cal):
+    rect = np.asarray(cal['field_domain_px'], dtype=float)
+    extent = rect[2:] - rect[:2]
+    softening = cal['field_softening_px']
+    # Resolve features at the softening scale. Also check each queried point below.
+    nx, ny = np.clip(np.ceil(extent / softening) + 1, 33, 129).astype(int)
+    x, y = np.meshgrid(np.linspace(rect[0], rect[2], nx), np.linspace(rect[1], rect[3], ny))
+    determinant = np.linalg.det(_field_jacobian(cal, np.column_stack((x.ravel(), y.ravel()))))
+    return bool(np.isfinite(determinant).all() and (determinant > 1e-12).all())
 
 
 def _field_jacobian(cal, points):

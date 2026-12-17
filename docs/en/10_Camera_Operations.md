@@ -35,7 +35,7 @@ Open **Calibrate → Camera** on the command tab bar, next to Scale. Review Came
 
 The header shows the actual state, configured model and geometry reference. For example, `Actual: Off · Configured: Perspective · Ref F1234 · 199 keys` indicates that compensation is disabled and the recorded keyframes are available. Enabled slots sets how many slots participate. Each keyframe header counts observations in those enabled slots. The table retains extra observations in grey so you can re-enable them later. Hover over the header to see the current frame and its observation count.
 
-Anchor states: checked displays picture Anchors and timeline `+` markers on all pages; partially checked (default) displays picture Anchors on all pages and `+` only on Camera; unchecked hides picture Anchors while retaining `+` on Camera. Picture Anchors also require Enable.
+With Anchor checked, picture anchors and timeline `+` symbols appear on all pages. Partially checked (default) shows picture anchors on all pages and `+` only while **Calibrate** is active. Unchecked hides picture anchors and keeps `+` on **Calibrate**. This applies to both Scale and Camera. Picture anchors also require Enable.
 
 ### 10.2.2 Establish a reference keyframe
 

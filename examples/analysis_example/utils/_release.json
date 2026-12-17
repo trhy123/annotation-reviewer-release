@@ -3,7 +3,7 @@
   "files": {
     "__init__.py": "cbcc6099d0675296bd6309bbe68e09665fab8d2a9461be97a89d96f52b5f9f75",
     "analysis_clock.py": "f0629bfbcb052155a6066da4c92b33f742be9ffb8b39d043bd16ea34c54aa3f1",
-    "annotation_geometry.py": "4d416a9077606a4fece0d56a160e444dfc2d9a45f6d5d1acbfb146264ba2035f",
+    "annotation_geometry.py": "6219b15d2b50f8c00c48d8e7c0258d5c4d2c959f8dc355872153c90e7c80b09f",
     "backend.py": "5eef9f746e770993e9ef29e86ea536ac495b4c90ea3df6d8ce70122553be4c32",
     "camera_geometry.py": "fd3fdcce4fa452d297dffa836d93bf4912e2321c7bc400c48f12ee3811ea9a35",
     "camera_solution.py": "63c766e0b44eeeb5183712d09595638c0b6ea3eede7c3ee685a1c1e9487205ba",
@@ -18,10 +18,10 @@
     "readers.py": "9003605d4585c24de5f7af0a0096c3edb7053968e461564b580b8d9d35e39584",
     "runtime.py": "f926eaedfa325c9f5c44493200a92e73a67b547e75d702b433d7b907affc9ac5",
     "scale_binding.py": "adeb0c8122472a20b0fa2dca6b35f8c697853c5d1edcf0fe02d9a98ce1baefbf",
-    "scale_calibration.py": "e42ecd3dc73ddb139d818847428f1e95a2887d8d8fd212918e36eaa6c9975da9",
+    "scale_calibration.py": "69ad4677129f03ef1c5c7a51d428f7522b95ff2b8c2a1119dda419c0d84fa7c4",
     "spatial.py": "6cbc008f19f249303de9f4a2cf2d1e0363ab3681b725c4ed004ff66fa4a87a6c"
   },
   "layout": "utils",
-  "sha256": "ec63f02669b6f5b471d318a8f6eae66e22186c3f43f766b8e320a1f99d976d2e",
+  "sha256": "217f838943cad72583560d0f5e221938cf8ed573e7a904268f2177c288014464",
   "version": "2.0.0"
 }

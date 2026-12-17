@@ -6,7 +6,9 @@
 
 Display settings primarily affect display, decoding, playback, and runtime resources. Some take effect immediately; use Save settings for persistent changes. The root-level `settings.ini` stores appearance, decoding and inference parameters, path preferences, field mappings, and encoding configuration. The current video's postprocessing test cache and start/end frames, video export time range and image crop, and target-only annotation-saving option are session state, not written to the INI, and are recreated when videos change.
 
-With Compact save unchecked or partly checked, project Save and Save as store display styles in SQLite. These include box and grid styles, HUD, Anchor visibility, View Geometry, Always trail IDs, Color, Overlay renderer, trajectory picking and the saved export range and crop. Only explicit ID colors are stored. Other IDs use the automatic palette. Checking Compact save fully removes project styles and export selections from the saved file. Projects without saved styles use the application defaults. Decoder devices and local executable paths remain machine settings.
+With Compact save unchecked or partly checked, project Save and Save as store the file’s existing styles and those edited in this session in SQLite. These include box and grid styles, HUD, Anchor visibility, View Geometry, Always trail IDs, Color, Overlay renderer, trajectory picking and the export range, crop and manually placed HUD export positions. Only explicit ID colors are stored. Other IDs use the automatic palette. Checking Compact save fully removes project styles, export selections and HUD export positions from the saved file. Missing display styles keep their values from before opening the file. Decoder devices and local executable paths remain machine settings.
+
+Inherited settings alone do not mark annotations as edited and are omitted from the file. HUD font sizes take effect immediately. Click **OK** in **HUD items** to apply templates. To keep these settings for future sessions, select HUD or All and click **Save settings** at the bottom of Display.
 
 Settings sections and keys retain the logical order defined by the platform template. New custom keys follow the known settings.
 
@@ -76,6 +78,8 @@ The queue reuses existing indexes and active scans. Cache location is saved as p
 ## 14.3 Overlay renderer
 
 ### 14.3.1 Qt raster and retained-mode OpenGL
+
+If OpenGL drawing fails in Tracking, Qt draws the tracking preview while regular annotations continue using OpenGL. To retry, switch Overlay renderer to Qt raster and back to OpenGL.
 
 Qt raster organizes and draws Overlay through the CPU path, offering broad compatibility. Retained-mode OpenGL maintains drawing data and suits large numbers of continuous segments and gradient trails; availability depends on graphics drivers and context.
 
@@ -177,7 +181,7 @@ The save bar for all page settings sits at the bottom, outside every group. Its 
 
 Recovery and display-cache directories serve different purposes. Do not treat cache files as annotation SQLite, or delete an original-data directory merely because the cache directory changes.
 
-**Reset**, between the scope list and Save settings, restores the selected scope to its saved values while keeping unsaved drafts in other groups. All restores every Display group. Reset does not write settings.ini and does not restore factory defaults.
+**Reset** restores the selected group to the personal defaults saved with **Save settings**, using application defaults for unset items. It clears pending style changes for that group and preserves other edits. Reset writes no files. The next annotation save removes reset styles from SQLite and keeps any items edited again after the reset. All covers all Display groups.
 
 ## 14.6 Profiler
 

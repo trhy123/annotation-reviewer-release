@@ -56,14 +56,16 @@ Cross-check table rows, timeline bands, and canvas diagnostic layers: the appear
 
 ## 2.5 Progress Bar, Bands, and Hovering
 
-The current progress position is used for playback/frame stepping. One selected identity uses a yellow band; two or more use their assigned identity colors, with brightness adjusted for visibility against the theme. Each band retains opacity 0.6, so coexisting portions blend. Bands follow actual kept frame ranges, including both endpoints. Very short segments, gaps, and overlaps are widened just enough to remain visible; red overlaps have a wider minimum. Consecutive segments with no missing frame join without a gap. These display adjustments do not change frame ranges or seeking targets.
+A single selected ID has a yellow band. Multiple selected IDs use their assigned colors with brightness adjusted to the theme. Each band has opacity 0.6, so overlapping portions blend.
+
+Bands cover the actual frames, including both ends. A real gap can borrow space from the inner edges of its neighbours. Dense short runs look like stripes. Two thin horizontal lines mark a cluster only when at least three runs share the ID and colour, both runs and gaps are under two display pixels wide, and there is too little space to make the gaps clear. Ordinary runs stay solid. Nearby runs of one ID share a label.
 
 | Type | When Enabled | Band Appearance and Purpose |
 | --- | --- | --- |
 | Selected ID | Global | One identity yellow; multiple identities use their assigned colors, all at opacity 0.6; gaps correspond to trajectory breaks |
 | Change position | Box page or continuous editing session | Green, indicating frame segments added/staged in this operation |
 | Tracking | Tracking page | Added range in green; Delete selection range in black, portions with actual annotations pending deletion in red; original identity range remains yellow |
-| Merge ID | ID page | Target blue, Source green, each labeled with its ID; same-frame overlap red, counting kept annotations only. Find candidates use opaque cyclic-color bands underneath, with candidate ID numbers in identity colors. When both coexist, original Merge bands are above with opacity 0.67, and red overlap bands are drawn last |
+| Merge ID | ID page | Target blue, Source green, with one ID label per nearby group of runs, same-frame overlap red, counting kept annotations only. Find candidates use opaque cyclic-color bands underneath, with candidate ID numbers in identity colors. When both coexist, original Merge bands are above with opacity 0.67, and red overlap bands are drawn last |
 | Staged record | Staging window open with a record selected | Black at opacity 0.3, indicating that record's staged range; updates when another record is selected |
 | Swap preview | Swap page | Changed orange; Position Uncertain purple; uncertain frames are skipped by default on commitment |
 | Trajectory | Trajectory page | Orange, indicating the currently editable trajectory range, matching Preview colors |
@@ -84,11 +86,13 @@ Use **Frame: / Time:** at the lower left to choose frame numbers or elapsed vide
 
 The progress bar area supports free seeking: click to seek by horizontal coordinate or hold the left button and drag for continuous preview. Once dragging begins in the progress bar area, it continues as ordinary dragging even if the pointer moves to the marker area below or outside the control, seeking to the final position on release. One drag creates only one browsing record from its start to its endpoint.
 
-The marker area below the progress bar selects visible bands and markers rather than supporting free dragging. Selectable items include yellow identity ranges, Merge ID, Match, Binding / Review, Tracking addition and deletion previews, Trajectory editing intervals, and event intervals. Camera Anchor “+” markers, the Capture arrow, and analysis start/end symbols can be clicked directly to seek to their marked frames. Hidden or cleared bands are not selectable.
+Click visible bands or symbols below the progress bar to seek. Selectable bands include ID coverage, Merge ID, Match, Binding / Review, Tracking additions and deletion previews, Trajectory edit ranges and events. Use the progress bar above for free dragging.
+
+Both pages of **Calibrate** show a blue `+` for Camera keys and a blue vertical stroke for ruler placement frames. The stroke appears on top at a shared frame. **Edit → Markers** shows coordinate placement frames with Origin on top.
 
 Start and End symbols are still drawn on the progress bar, but the positions directly below them at the Capture arrow's height also accept marker selection. Clicking these corresponding positions seeks to the exact Start or End frame; hits in the area below a symbol take priority over range bands at the same position. The progress bar area continues to seek freely by horizontal coordinate.
 
-Bands are hit-tested by row, with approximately 8 logical pixels of tolerance above and below the line. When multiple rows are nearby, the nearest row takes priority; when bands overlap at the same position, the topmost displayed band takes priority. Clicking inside a band seeks by horizontal coordinate without snapping to endpoints. Very short bands widened for visibility still restrict seeking results to their actual frame intervals.
+A click selects the nearest band row within about 8 logical pixels above or below it. The top band takes priority where bands overlap. Inside a band, the horizontal position selects a frame within the actual interval.
 
 When clicking outside a band, the horizontal snap range adjusts automatically according to spacing between nearby selectable targets: isolated endpoints or point markers allow up to 48 logical pixels; densely spaced targets reduce this to half the neighboring spacing, with a minimum of approximately 12 logical pixels. Within a short gap, the nearest boundary is selected; ties favor the boundary closer to the current frame, then the earlier frame if still tied. The hover tooltip shows the frame number that will be selected. Logical pixels are converted with system display scaling, requiring no setting adjustment.
 
@@ -126,6 +130,10 @@ The pending Tracking box in the current frame has two diagonals `⊠` to disting
 ## 2.7 HUD Display
 
 HUD displays information above the image. Frame shows the frame number and count. Time shows the source video's elapsed time and duration in preview and export. Scale, Counts, Events, and Camera show the scale bar, class counts, event text, and camera keyframes or motion hints. Each type has independent visibility, position, font color, size, outline color, and outline thickness. Set thickness to 0 to disable the outline. HUD fonts are independent of target ID fonts.
+
+Click **HUD items** to add, delete or rename items. Double-click a Content cell to edit its template. Select Enable to list the item in Display. The checkbox in the HUD group controls visibility. Default templates follow the interface language. Custom text appears as entered.
+
+For example, `Frame {frame}/{total}` displays the current frame and frame count. Use `{time}` and `{duration}` for elapsed and total time, `{fps}` for frame rate, `{counts}` for class counts, `{events}` for events and `{key}` for the camera key label. Use `{px_per_cm}` for the scale summary. The Scale item also accepts `{cm:g}` for the scale bar length.
 
 The position input format is `horizontal, vertical, priority`, for example `L, B, 2`. Horizontal values are L (left), C (center), R (right); vertical values are T (top), M (middle), B (bottom). Items at the same position are ordered by ascending priority: smaller values in T/B lie closer to the top/bottom edge; smaller values in M lie closer to the image center, with subsequent items extending above and below. Equal priorities follow settings-row order. Spacing is reserved between items; Events or Camera with no content occupy no layout position. Invalid position input reverts to the last valid value when editing ends.
 

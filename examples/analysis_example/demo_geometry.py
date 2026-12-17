@@ -54,6 +54,7 @@ def geometry_fixture():
     scale = scale_engine.calibration_to_json_value(dict(
         type='affine', geometry_engine_version=scale_engine.PLANAR_SCALE,
         matrix_px_to_cm=[[.1, .05, 0.], [0., .2, 0.], [0., 0., 1.]],
+        scale_editor=dict(area='manual'),  # This exercise keeps a fixed, smaller measurement area.
         measurement_roi_px=[[20., 20.], [125., 20.], [125., 100.], [20., 100.]],
         lines=[dict(id=f'L{index}', points=[reference_px(*a).tolist(), reference_px(*b).tolist()],
                     segments_cm=[float(np.linalg.norm(np.subtract(a, b)))], reference_frame=1, placement_frame=1)
