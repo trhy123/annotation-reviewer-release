@@ -6,7 +6,7 @@ The original Annotation Reviewer source, including the GUI, inference worker,
 geometry backend, build scripts and example code, is licensed under the GNU
 Affero General Public License, version 3 only (SPDX: AGPL-3.0-only). See LICENSE.
 This includes the project's Python modules distributed in the
-ar-analysis-geometry 2.0.0+g9dfdc9057660 wheel. The software comes without
+ar-analysis-geometry 2.0.0 wheel built from the corresponding release tag. The software comes without
 warranty to the extent permitted by law.
 
 The original manuals, README text and other original written documentation
@@ -17,8 +17,8 @@ licence, and indicate changes. These are separate grants for code and
 documentation. Neither grant changes the rights in external media, research
 data, model files, third-party components or marks.
 
-Source revision: trhy123/annotation-reviewer 9dfdc905766018b970742bf3188bb71af99e7413.
-Release: https://github.com/trhy123/annotation-reviewer-release/releases/tag/0.78
+Source: https://github.com/trhy123/annotation-reviewer/tree/0.78
+Release: https://github.com/trhy123/annotation-reviewer/releases/tag/0.78
 Documentation licence: https://creativecommons.org/licenses/by/4.0/
 
 ## Desktop components

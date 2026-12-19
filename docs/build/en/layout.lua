@@ -2,7 +2,7 @@
 local first_header = true
 local navigation_labels = {['Return to the main contents']=true, ['Return to the main index']=true}
 local heading_contents = {}
-local symbols = {['⊠']=true, ['★']=true, ['↶']=true, ['↷']=true, ['↔']=true, ['↗']=true}
+local symbols = {['⁜']=true, ['∠']=true, ['∶']=true, ['⊠']=true, ['★']=true, ['↶']=true, ['↷']=true, ['↔']=true, ['↗']=true}
 local function latex_escape(s)
   local chars = {['\\']='\\textbackslash{}',['{']='\\{',['}']='\\}',
     ['%']='\\%',['#']='\\#',['&']='\\&',['_']='\\_',

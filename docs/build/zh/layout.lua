@@ -1,7 +1,7 @@
 -- 只变更排版，不改写正文。基于 Pandoc 的 GFM 解析器。
 local first_header = true
 local heading_contents = {}
-local symbols = {['⊠']=true, ['★']=true, ['↶']=true, ['↷']=true, ['↔']=true, ['↗']=true}
+local symbols = {['⁜']=true, ['∠']=true, ['∶']=true, ['⊠']=true, ['★']=true, ['↶']=true, ['↷']=true, ['↔']=true, ['↗']=true}
 local function latex_escape(s)
   local chars = {['\\']='\\textbackslash{}',['{']='\\{',['}']='\\}',
     ['%']='\\%',['#']='\\#',['&']='\\&',['_']='\\_',

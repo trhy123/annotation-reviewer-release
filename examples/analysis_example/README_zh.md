@@ -4,7 +4,7 @@
 
 ## 安装与运行
 
-从对应 Reviewer 发行版获取 `AnnotationReviewer-analysis-example.zip`。解压后进入 `analysis_example`。也可从公开试用仓库对应的发行标签复制完整的 `examples/analysis_example`。在 Python 3.11 或更新版本的独立环境中执行。
+从对应 Reviewer 发行版获取 `AnnotationReviewer-analysis-example.zip`。解压后进入 `analysis_example`。也可从主仓库对应的发行标签复制完整的 `examples/analysis_example`。在 Python 3.11 或更新版本的独立环境中执行。
 
 ```bash
 python -m pip install -r requirements.txt
