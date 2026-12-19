@@ -39,3 +39,10 @@ Each analysis prints its new `output/run_*/` path. Pass that path with `--run-di
 Supply one row per sample in `boutlist.csv`. Paths resolve against the manifest's directory, even when launching the scripts from another folder. Use `--manifest`, `--config`, `--output` and `--workers` to select a run. Set coordinate-dependent thresholds in `by_unit`. Each sample gets a separate output directory and read-only SQLite connection. Limit workers using peak memory and available cores. The default keeps a core free where possible. An explicit `--workers` can use all available cores within the memory budget.
 
 Copy the entire `utils/` directory and install the dependencies in `requirements.txt`. Keep study-specific analysis and statistics outside this directory. Replace it as a unit on update, check for changed dependencies and record the module fingerprint for each run. See [the integration guide](ANALYSIS_GUIDE.md).
+
+## Licence
+
+Original project code is licensed under the [GNU AGPL version 3 only](LICENSE)
+(`AGPL-3.0-only`). Original written documentation is licensed under
+[CC BY 4.0](LICENSES/CC-BY-4.0.txt). Third-party components and research
+materials retain their own terms. See [third-party notices](THIRD_PARTY_NOTICES.md).

@@ -1,16 +1,4 @@
-Annotation Reviewer trial downloads and documentation.
-
-- [Download the application](https://github.com/trhy123/annotation-reviewer-release/releases)
-- [English user manual](docs/en/00_Annotation_Reviewer_User_Manual.md)
-- [中文操作手册](docs/zh/00_操作手册.md)
-
-Choose a release and platform in Releases. Offline manual PDFs are attached to releases when available.
-Verify platform archives with SHA256SUMS.txt from the same release. Download every part of a split archive and follow its reassembly instructions.
-Version tags retain the matching documentation and public analysis example. Releases that include the standalone analysis project link to its example ZIP and backend wheel. See the [analysis example](examples/analysis_example/README.md) for synthetic inputs and installation.
-
-This repository distributes trial builds and documentation; the application source repository is not yet public.
-
----
+[Annotation Reviewer is now open source](https://github.com/trhy123/annotation-reviewer). This repository is no longer updated. Please use the [main repository](https://github.com/trhy123/annotation-reviewer) for development, documentation and [new releases](https://github.com/trhy123/annotation-reviewer/releases). Existing downloads remain here for reference.
 
 # Annotation Reviewer
 
@@ -69,9 +57,11 @@ AnnotationReviewer-macos-<arch>/
 
 **Moving the entire macOS portable folder** preserves the sibling `settings.ini` as the preferred configuration. Relative paths for models, editable presets, caches, and results are resolved against that folder. **Moving only the `.app`**, when its new location has no sibling configuration, uses `~/Library/Application Support/AnnotationReviewer/` for configuration and user data, and `~/Library/Caches/AnnotationReviewer/` for the default system cache. Explicit cache paths in an existing configuration take precedence. The application does not write user data into the signed `.app` and does not require an external runtime or Worker.
 
+See [macOS packaging and diagnostics](docs/en/ARCHITECTURE.md#14-macos-portable-packaging-diagnostics-and-signing).
 
 The GUI does not bundle PyTorch, Ultralytics, or scikit-image; model inference runs in `InferenceWorker`. The GUI uses SciPy for trajectory interpolation and smoothing. Starting or stopping inference, or a GPU-memory error in the worker, therefore does not directly bring down the GUI process.
 
+Architecture and backend boundaries are described in the [English architecture guide](docs/en/ARCHITECTURE.md) and [Chinese architecture guide](docs/zh/ARCHITECTURE.md).
 
 ## Video and Annotation Backends
 
@@ -204,7 +194,7 @@ release/         # Final application folders and archives
 
 ## Releases
 
-[Download Annotation Reviewer](https://github.com/trhy123/annotation-reviewer-release/releases)
+[Download Annotation Reviewer](https://github.com/trhy123/annotation-reviewer/releases)
 
 All packages provide the same application features; they differ in the hardware acceleration available for YOLO inference. CUDA packages support NVIDIA GPU and CPU inference, while CPU packages use the CPU. Native macOS builds also support GPU inference through Metal when the hardware supports it. Choose a CPU package if you do not need or cannot use NVIDIA GPU inference.
 
@@ -233,3 +223,10 @@ To add a language, copy `translations/zh_CN.json` to a locale filename such as `
 `settings.ini` and language JSON files support UTF-8 with or without a BOM.
 
 The Classes table lets you maintain model class numbers, names, and descriptions directly. Event and review descriptions and dropdown labels are editable project settings in `settings.ini`.
+
+## Licence
+
+Original project code is licensed under the [GNU AGPL version 3 only](LICENSE)
+(`AGPL-3.0-only`). Original written documentation is licensed under
+[CC BY 4.0](LICENSES/CC-BY-4.0.txt). Third-party components and research
+materials retain their own terms. See [third-party notices](THIRD_PARTY_NOTICES.md).

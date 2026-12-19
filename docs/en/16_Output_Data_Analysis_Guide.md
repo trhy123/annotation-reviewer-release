@@ -349,7 +349,7 @@ A latency to first entry or first action requires a defined start condition and 
 
 ### 16.5.1 Example analysis and statistics project
 
-Download `AnnotationReviewer-analysis-example.zip` from the matching Reviewer release and open the extracted `analysis_example` directory. You can also use `examples/analysis_example` from that release's tag in the public trial channel. Keep the complete example, including `utils/`, together. Use Python 3.11 or later. [Public trial channel releases](https://github.com/trhy123/annotation-reviewer-release/releases)
+Download `AnnotationReviewer-analysis-example.zip` from the matching Reviewer release and open the extracted `analysis_example` directory. You can also use `examples/analysis_example` from that release's tag in the main repository. Keep the complete example, including `utils/`, together. Use Python 3.11 or later. [Annotation Reviewer releases](https://github.com/trhy123/annotation-reviewer/releases)
 
 | Path | Purpose |
 | --- | --- |

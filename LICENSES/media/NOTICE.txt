@@ -1,0 +1,5 @@
+This artifact is an experimental build for Annotation Reviewer.
+The principal upstream license files are included here. Runtime dependencies
+recursively copied from the platform toolchain/package manager may require
+additional notices. Perform a complete transitive license audit before using
+these artifacts in a formal public software release.

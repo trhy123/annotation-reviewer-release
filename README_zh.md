@@ -1,16 +1,4 @@
-动物行为标注审阅与编辑工具 Annotation Reviewer 在开放源代码之前的试用通道。
-
-- [下载程序](https://github.com/trhy123/annotation-reviewer-release/releases)
-- [查看用户操作手册 (中文)](docs/zh/00_操作手册.md)
-- [View user manual (English)](docs/en/00_Annotation_Reviewer_User_Manual.md)
-
-请在 Releases 中选择版本和平台下载。离线用户文档 PDF 也在 Release 的附件中。
-使用同一版本的 `SHA256SUMS.txt` 校验平台压缩包；分卷包请同时下载该版本的重组说明。
-各版本标签保留对应版本的文档和公开分析示例。随附独立分析项目的发行版会提供示例 ZIP 和后端 wheel。[公开分析示例](examples/analysis_example/README_zh.md)提供安装步骤和合成样本的核对方法。
-
-此仓库用于提供试用程序和文档，源代码仓库尚未开放。
-
----
+[Annotation Reviewer 主仓库](https://github.com/trhy123/annotation-reviewer)已公开源代码，本仓库不再更新。请前往主仓库查看源码、文档及[新版本](https://github.com/trhy123/annotation-reviewer/releases)。本仓库保留历史版本供查阅。
 
 # Annotation Reviewer
 
@@ -69,9 +57,11 @@ AnnotationReviewer-macos-<arch>/
 
 **移动整个 macOS 绿色版目录**时，优先使用 `.app` 同级 `settings.ini`；模型、可编辑预设、缓存和结果的相对路径以该目录为基准。**只移动 `.app`**、且新位置没有同级配置时，使用 `~/Library/Application Support/AnnotationReviewer/` 保存配置与用户数据，系统默认缓存位于 `~/Library/Caches/AnnotationReviewer/`。已有配置中显式指定的缓存路径优先。程序不向已签名 `.app` 写入用户数据，也不要求外置 runtime 或 Worker。
 
+详见 [macOS 打包与诊断](docs/zh/ARCHITECTURE.md#14-macos-绿色版打包诊断与签名)。
 
 GUI 不包含 PyTorch、Ultralytics 或 scikit-image；模型推理由 `InferenceWorker` 承载。GUI 使用 SciPy 支持轨迹插值、平滑等功能。因此推理进程的启动、退出或显存错误不会直接破坏 GUI 进程。
 
+架构及后端边界见[架构文档(中文)](docs/zh/ARCHITECTURE.md)与[架构文档(English)](docs/en/ARCHITECTURE.md)。
 
 ## 视频与标注后端
 
@@ -204,7 +194,7 @@ release/         # 最终目录和压缩包
 
 ## 版本发布
 
-[下载程序](https://github.com/trhy123/annotation-reviewer-release/releases)
+[下载程序](https://github.com/trhy123/annotation-reviewer/releases)
 
 所有版本都具备相同的应用功能，只是 YOLO 检测器的硬件加速推理方式有区别：CUDA 版本支持在 NVIDIA GPU 和 CPU 上进行推理处理，而 CPU 版本则仅支持在 CPU 上进行处理。对于 macOS 系统，如果硬件支持 Metal 框架，原生版本还支持通过 GPU 进行加速处理。如不需要或无法使用 NVIDIA GPU 进行推理，下载 CPU 版本即可。
 
@@ -233,3 +223,9 @@ Actions 的 `Optional release tag; blank uses build-<run number>` 同时决定 R
 `settings.ini` 和语言 JSON 文件为 UTF-8 编码，有无 BOM 均可。
 
 Classes 表格可直接维护模型编号、类别和说明。Events／核验说明、下拉选项显示文字均在软件中编辑并保存到 `settings.ini`。
+
+## 许可
+
+本项目原创代码采用 [GNU AGPL 第 3 版](LICENSE)（仅此版本，AGPL-3.0-only）。
+原创说明文档采用 [CC BY 4.0](LICENSES/CC-BY-4.0.txt)。
+第三方组件和研究素材保留各自的授权条件，详见[第三方许可说明](THIRD_PARTY_NOTICES.md)。

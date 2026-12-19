@@ -31,3 +31,9 @@ Windows 安装后也可运行 `run_all.bat`。每次分析会打印一个新的 
 | `demo_ruler` | 沿尺一维路程 3 cm、反向 1 次，时长和速度留空。 |
 
 可运行 `python demo_geometry.py --input inputs/demo_geometry.csv` 核对同一几何案例的注册 CSV。自备输入时，`boutlist.csv` 每行指定一个样本，相关路径以该清单所在目录为基准。文件用途、读取规则、指标适用条件及统计分母见[分析指南](ANALYSIS_GUIDE_zh.md)。 [English quick start](README.md)
+
+## 许可
+
+本项目原创代码采用 [GNU AGPL 第 3 版](LICENSE)（仅此版本，AGPL-3.0-only）。
+原创说明文档采用 [CC BY 4.0](LICENSES/CC-BY-4.0.txt)。
+第三方组件和研究素材保留各自的授权条件，详见[第三方许可说明](THIRD_PARTY_NOTICES.md)。
